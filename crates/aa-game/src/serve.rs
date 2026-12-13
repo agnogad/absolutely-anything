@@ -77,3 +77,42 @@ pub async fn spawn_ephemeral_server(dir: &Path) -> Result<(SocketAddr, JoinHandl
     });
     Ok((addr, handle))
 }
+
+#[cfg(test)]
+mod tests {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+    use super::*;
+
+    #[tokio::test]
+    async fn ephemeral_server_serves_game_and_blocks_traversal() {
+        let dir = std::env::temp_dir().join(format!("aa-game-srv-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("index.html"), "<h1>ok</h1>").unwrap();
+
+        let (addr, handle) = spawn_ephemeral_server(&dir).await.unwrap();
+
+        let mut s1 = tokio::net::TcpStream::connect(addr).await.unwrap();
+        s1.write_all(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+            .await
+            .unwrap();
+        let mut r1 = String::new();
+        s1.read_to_string(&mut r1).await.unwrap();
+        assert!(r1.contains("200 OK"));
+        assert!(r1.contains("<h1>ok</h1>"));
+
+        let mut s2 = tokio::net::TcpStream::connect(addr).await.unwrap();
+        s2.write_all(
+            b"GET /../etc/passwd HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+        )
+        .await
+        .unwrap();
+        let mut r2 = String::new();
+        s2.read_to_string(&mut r2).await.unwrap();
+        assert!(r2.contains("400 Bad Request"));
+
+        handle.abort();
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

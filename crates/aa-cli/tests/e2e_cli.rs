@@ -108,7 +108,7 @@ fn e2e_mcp_stdio_lists_all_15_tools() {
     let lines: Vec<&str> = stdout.lines().collect();
     assert_eq!(lines.len(), 2);
     let tools_resp: Value = serde_json::from_str(lines[1]).unwrap();
-    assert_eq!(tools_resp["result"]["tools"].as_array().unwrap().len(), 21);
+    assert_eq!(tools_resp["result"]["tools"].as_array().unwrap().len(), 23);
 }
 
 #[test]
@@ -257,6 +257,50 @@ args = { path = "site" }
         .output()
         .unwrap();
     assert_eq!(bad_web.status.code(), Some(1));
+
+    // Save clean vs bad receipts and verify `aa inspect --diff` catches regression with exit 2.
+    let clean_r = dir.join("clean.json");
+    let bad_r = dir.join("bad.json");
+    fs::write(&bad_r, &bad_web.stdout).unwrap();
+
+    let clean_dir = dir.join("clean_site");
+    let _ = Command::new(aa_bin())
+        .args(["web", "new", "clean_site", "--json", "--cwd"])
+        .arg(&dir)
+        .output()
+        .unwrap();
+    let ok_web = Command::new(aa_bin())
+        .args(["web", "audit", "--json", "--save-receipt", "--cwd"])
+        .arg(&dir)
+        .arg(&clean_dir)
+        .output()
+        .unwrap();
+    assert_eq!(ok_web.status.code(), Some(0));
+    assert!(dir.join(".aa/receipts/aa-web-audit-latest.json").is_file());
+    fs::write(&clean_r, &ok_web.stdout).unwrap();
+
+    let reg = Command::new(aa_bin())
+        .args(["inspect", "--diff"])
+        .arg(&clean_r)
+        .arg(&bad_r)
+        .arg("--json")
+        .output()
+        .unwrap();
+    assert_eq!(reg.status.code(), Some(2));
+
+    // Verify `aa re strings` extracts strings from our own `aa` binary.
+    let strs = Command::new(aa_bin())
+        .args([
+            "re",
+            "strings",
+            aa_bin(),
+            "--filter",
+            "absolutely-anything",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(strs.status.code(), Some(0));
 
     let _ = fs::remove_dir_all(&dir);
 }

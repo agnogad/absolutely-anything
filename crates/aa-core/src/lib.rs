@@ -1,10 +1,12 @@
 pub mod error;
+pub mod inspect;
 pub mod pipeline;
 pub mod provider;
 pub mod receipt;
 pub mod sandbox;
 
 pub use error::CoreError;
+pub use inspect::{ReceiptDiffSummary, diff_receipts, load_receipt, save_receipt};
 pub use pipeline::{
     PipelineHeader, PipelineSpec, PipelineStep, parse_pipeline_file, parse_pipeline_toml,
 };

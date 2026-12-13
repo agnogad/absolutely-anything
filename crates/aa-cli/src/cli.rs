@@ -27,6 +27,10 @@ pub struct Cli {
     #[arg(long, global = true, default_value_t = 120)]
     pub timeout: u64,
 
+    /// Persist the EvidenceReceipt to `.aa/receipts/<tool>-latest.json`.
+    #[arg(long, global = true)]
+    pub save_receipt: bool,
+
     #[command(subcommand)]
     pub command: Commands,
 }
@@ -59,6 +63,14 @@ pub enum Commands {
     },
     /// Run fault-injected selftest proving aa gates catch defects across all engines.
     Selftest,
+    /// Inspect a saved EvidenceReceipt or diff two receipts to catch regressions (exits 2).
+    Inspect {
+        /// Path to a single receipt JSON file.
+        file: Option<PathBuf>,
+        /// Diff two receipt files (`--diff <base> <head>`), exiting 2 on regression.
+        #[arg(long, num_args = 2, value_names = ["BASE", "HEAD"])]
+        diff: Option<Vec<PathBuf>>,
+    },
     /// Language harnesses (ohmyrust + ohmygo).
     #[cfg(feature = "lang")]
     Lang {
@@ -192,6 +204,15 @@ pub enum PortCmd {
 pub enum ReCmd {
     Inspect {
         target: PathBuf,
+    },
+    Strings {
+        target: PathBuf,
+        #[arg(long, default_value_t = 6)]
+        min_len: usize,
+        #[arg(long)]
+        filter: Option<String>,
+        #[arg(long, default_value_t = 50)]
+        max: usize,
     },
     Asar {
         archive: PathBuf,

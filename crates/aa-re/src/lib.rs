@@ -10,7 +10,7 @@ pub use asar::{AsarExtractMode, IpcTraceMode, run_asar};
 pub use decompile::{DecompileProvider, run_decompile};
 pub use env_build::{HarMockRoute, parse_har_routes, run_env_build, serve_har_mock};
 pub use expose_gate::run_expose_gate;
-pub use inspect::run_inspect;
+pub use inspect::{run_inspect, run_strings};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ArtifactFormat {

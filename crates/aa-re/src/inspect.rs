@@ -40,6 +40,90 @@ fn extract_interesting_strings(bytes: &[u8], limit: usize) -> Vec<String> {
     results
 }
 
+/// Read-only pure-Rust printable ASCII string extractor with exact hex file offsets.
+#[must_use]
+pub fn run_strings(
+    target: &Path,
+    min_len: usize,
+    filter: Option<&str>,
+    max_items: usize,
+    strictness: Strictness,
+) -> EvidenceReceipt {
+    let started = Instant::now();
+    let bytes = match fs::read(target) {
+        Ok(b) => b,
+        Err(err) => {
+            return EvidenceReceipt::finalize(
+                "aa.re.strings",
+                started,
+                Some(TargetInfo {
+                    path: target.display().to_string(),
+                    target_lang: None,
+                    content_blake3: None,
+                }),
+                vec![CheckResult::fail(
+                    "read_target",
+                    err.to_string(),
+                    Vec::new(),
+                )],
+                Vec::new(),
+                Vec::new(),
+                strictness,
+            );
+        }
+    };
+
+    let hash = hash_bytes(&bytes);
+    let min_l = min_len.max(4);
+    let cap = max_items.clamp(1, 500);
+    let mut evidence = Vec::new();
+    let mut start = None;
+
+    for (idx, &b) in bytes.iter().enumerate() {
+        let printable = (0x20..=0x7E).contains(&b);
+        if printable {
+            if start.is_none() {
+                start = Some(idx);
+            }
+        } else if let Some(s) = start.take()
+            && idx - s >= min_l
+            && let Ok(text) = std::str::from_utf8(&bytes[s..idx])
+            && filter.is_none_or(|f| text.contains(f))
+        {
+            let clipped: String = text.chars().take(120).collect();
+            evidence.push(EvidenceItem {
+                kind: "ascii_string".to_owned(),
+                artifact: format!("0x{s:08x}"),
+                blake3: None,
+                summary: Some(clipped),
+            });
+            if evidence.len() >= cap {
+                break;
+            }
+        }
+    }
+
+    let mut check = CheckResult::pass("extract_ascii_strings");
+    check.matched = Some(evidence.len());
+    check.total = Some(cap);
+
+    EvidenceReceipt::finalize(
+        "aa.re.strings",
+        started,
+        Some(TargetInfo {
+            path: target.display().to_string(),
+            target_lang: None,
+            content_blake3: Some(hash),
+        }),
+        vec![check],
+        evidence,
+        vec![format!(
+            "ASCII printable strings only (min_len={min_l}, capped at {cap} items); UTF-16LE strings not decoded."
+        )],
+        strictness,
+    )
+}
+
 /// Read-only static inspection of ELF/PE/Mach-O, ASAR, APK/ZIP, JS/TS, or HAR targets.
 #[must_use]
 pub fn run_inspect(target: &Path, strictness: Strictness) -> EvidenceReceipt {

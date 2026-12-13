@@ -282,6 +282,31 @@ pub fn tool_definitions() -> Value {
                 }
             },
             {
+                "name": "aa_re_strings",
+                "description": "Extract printable ASCII strings with exact hex file offsets from any binary (read-only).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "target": { "type": "string" },
+                        "min_len": { "type": "integer" },
+                        "filter": { "type": "string" }
+                    },
+                    "required": ["target"]
+                }
+            },
+            {
+                "name": "aa_inspect_diff",
+                "description": "Diff two saved EvidenceReceipt JSON files and exit 2 on any check regression.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "base": { "type": "string" },
+                        "head": { "type": "string" }
+                    },
+                    "required": ["base", "head"]
+                }
+            },
+            {
                 "name": "aa_selftest",
                 "description": "Run fault-injected selftest proving aa gates catch deliberate defects.",
                 "inputSchema": {

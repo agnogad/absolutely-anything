@@ -419,6 +419,26 @@ pub fn dispatch_mcp_tool(
             Ok(aa_re::run_inspect(Path::new(target), strictness))
         }
         #[cfg(feature = "re")]
+        "aa_re_strings" => {
+            let target = args
+                .get("target")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "missing required argument `target`".to_owned())?;
+            let min_len = args
+                .get("min_len")
+                .and_then(Value::as_u64)
+                .and_then(|n| usize::try_from(n).ok())
+                .unwrap_or(6);
+            let filter = args.get("filter").and_then(Value::as_str);
+            Ok(aa_re::run_strings(
+                Path::new(target),
+                min_len,
+                filter,
+                50,
+                strictness,
+            ))
+        }
+        #[cfg(feature = "re")]
         "aa_re_asar" => {
             let archive = args
                 .get("archive")
@@ -518,6 +538,17 @@ pub fn dispatch_mcp_tool(
                 SetupMode::Apply
             };
             Ok(aa_setup::run_setup(agent, mode))
+        }
+        "aa_inspect_diff" => {
+            let base = args
+                .get("base")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "missing required argument `base`".to_owned())?;
+            let head = args
+                .get("head")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "missing required argument `head`".to_owned())?;
+            Ok(aa_core::diff_receipts(Path::new(base), Path::new(head)))
         }
         "aa_selftest" => Ok(selftest::run_selftest(strictness)),
         other => Err(format!("unknown tool: {other}")),

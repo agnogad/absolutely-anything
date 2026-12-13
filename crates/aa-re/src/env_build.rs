@@ -200,4 +200,36 @@ mod tests {
         assert_eq!(routes[0].path, "/v1/items");
         assert_eq!(routes[0].status, 200);
     }
+
+    #[tokio::test]
+    async fn har_mock_router_serves_recorded_route_and_404() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let har = r#"{"log":{"entries":[{"request":{"method":"GET","url":"https://api.example.com/v1/ping"},"response":{"status":200,"content":{"mimeType":"application/json","text":"{\"pong\":1}"}}}]}}"#;
+        let list = parse_har_routes(har).unwrap();
+        let mut table = BTreeMap::new();
+        for r in list {
+            table.insert((r.method.clone(), r.path.clone()), r);
+        }
+        let app = Router::new()
+            .fallback(mock_handler)
+            .with_state(Arc::new(table));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let handle = tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+
+        let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
+        stream
+            .write_all(b"GET /v1/ping HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
+            .await
+            .unwrap();
+        let mut resp = String::new();
+        stream.read_to_string(&mut resp).await.unwrap();
+        assert!(resp.contains("200 OK"));
+        assert!(resp.contains("{\"pong\":1}"));
+
+        handle.abort();
+    }
 }

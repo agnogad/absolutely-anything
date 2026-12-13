@@ -111,6 +111,46 @@ fn main() -> ProcessExitCode {
             action: PipelineCmd::Run { file },
         } => dispatch::run_pipeline(&cwd, &file, strictness, cli.timeout),
         Commands::Selftest => selftest::run_selftest(strictness),
+        Commands::Inspect { file, diff } => {
+            if let Some(pair) = diff
+                && pair.len() == 2
+            {
+                aa_core::diff_receipts(&pair[0], &pair[1])
+            } else if let Some(path) = file {
+                match aa_core::load_receipt(&path) {
+                    Ok(r) => r,
+                    Err(err) => EvidenceReceipt::finalize(
+                        "aa.inspect",
+                        Instant::now(),
+                        None,
+                        vec![CheckResult::fail(
+                            "load_receipt",
+                            err.to_string(),
+                            Vec::new(),
+                        )],
+                        Vec::new(),
+                        Vec::new(),
+                        strictness,
+                    )
+                    .with_env_conflict(),
+                }
+            } else {
+                EvidenceReceipt::finalize(
+                    "aa.inspect",
+                    Instant::now(),
+                    None,
+                    vec![CheckResult::fail(
+                        "inspect_args",
+                        "pass <receipt.json> or --diff <base.json> <head.json>",
+                        Vec::new(),
+                    )],
+                    Vec::new(),
+                    Vec::new(),
+                    strictness,
+                )
+                .with_env_conflict()
+            }
+        }
         #[cfg(feature = "lang")]
         Commands::Lang { lang, action } => {
             let resolved_lang = lang.map(Into::into);
@@ -225,6 +265,12 @@ fn main() -> ProcessExitCode {
         #[cfg(feature = "re")]
         Commands::Re { action } => match action {
             ReCmd::Inspect { target } => aa_re::run_inspect(&target, strictness),
+            ReCmd::Strings {
+                target,
+                min_len,
+                filter,
+                max,
+            } => aa_re::run_strings(&target, min_len, filter.as_deref(), max, strictness),
             ReCmd::Asar {
                 archive,
                 extract,
@@ -376,6 +422,12 @@ fn main() -> ProcessExitCode {
             WebCmd::Tokens { path } => aa_web::run_tokens(&path, strictness),
         },
     };
+
+    if cli.save_receipt
+        && let Err(err) = aa_core::save_receipt(&cwd, &receipt)
+    {
+        eprintln!("warning: failed to save receipt: {err}");
+    }
 
     if cli.json {
         match receipt.to_json_pretty() {

@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/pure-Rust-d9532f" alt="Pure Rust">
   <img src="https://img.shields.io/badge/startup-2.4ms-161614" alt="2.4ms startup">
   <img src="https://img.shields.io/badge/porting-22%2B%20languages%20(any→any)-d9532f" alt="22+ languages any-to-any">
-  <img src="https://img.shields.io/badge/MCP%20tools-21%20(stdio%20%2B%20HTTP)-161614" alt="21 MCP tools">
+  <img src="https://img.shields.io/badge/MCP%20tools-23%20(stdio%20%2B%20HTTP)-161614" alt="23 MCP tools">
   <img src="https://img.shields.io/badge/agents-6%20supported-d9532f" alt="6 coding agents">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-161614" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Made%20in-T%C3%BCrkiye%20%F0%9F%87%B9%F0%9F%87%B7-E30A17" alt="Made in Türkiye">
@@ -250,17 +250,17 @@ Measured directly on this repository's `--release` binary (`x86_64` Linux, `rust
 
 ## Command Surface
 
-- **Core**: `aa setup`, `aa doctor`, `aa mcp --transport stdio|http [--port 8765]`, `aa pipeline run <file>`, `aa selftest`
+- **Core**: `aa setup`, `aa doctor`, `aa mcp --transport stdio|http [--port 8765]`, `aa pipeline run <file>`, `aa inspect [<receipt.json> | --diff <base> <head>]`, `aa selftest`
 - **Language (`aa lang`)**: `doctor`, `init`, `new <cli|lib|service|workspace>`, `audit`, `clean`, `gate`
 - **Porting (`aa port`)**: `langs`, `analyze`, `bridge`, `record`, `diff`, `gate`, `bench`, `front-door`, `selftest`
-- **Reverse Engineering (`aa re`)**: `inspect`, `asar`, `decompile`, `expose-gate`, `env-build`
+- **Reverse Engineering (`aa re`)**: `inspect`, `strings`, `asar`, `decompile`, `expose-gate`, `env-build`
 - **Games (`aa game`)**: `new` (`simulation|puzzle|card|strategy|sprite-stack`), `serve`, `verify`, `env`
 - **Videos (`aa video`)**: `new`, `preview`, `verify`, `render`
 - **Web Design (`aa web`)**: `new`, `audit`, `tokens`
 
-Every command supports `--json`, `--strict`, `--cwd <path>`, and `--timeout <sec>`.
+Every command supports `--json`, `--strict`, `--save-receipt`, `--cwd <path>`, and `--timeout <sec>`.
 
-### Unified MCP Server (21 Tools)
+### Unified MCP Server (23 Tools)
 
 Start over stdio (for Claude Code, Codex, Cursor, Gemini CLI) or Streamable HTTP (`/mcp`):
 
@@ -269,7 +269,7 @@ aa mcp --transport stdio
 aa mcp --transport http --port 8765
 ```
 
-Exposed tools: `aa_doctor`, `aa_setup`, `aa_selftest`, `aa_lang_doctor`, `aa_lang_init`, `aa_lang_audit`, `aa_lang_clean`, `aa_lang_gate`, `aa_port_langs`, `aa_port_analyze`, `aa_port_bridge`, `aa_port_diff`, `aa_port_gate`, `aa_re_inspect`, `aa_re_asar`, `aa_re_expose_gate`, `aa_game_verify`, `aa_video_verify`, `aa_web_new`, `aa_web_audit`, `aa_web_tokens`.
+Exposed tools: `aa_doctor`, `aa_setup`, `aa_selftest`, `aa_inspect_diff`, `aa_lang_doctor`, `aa_lang_init`, `aa_lang_audit`, `aa_lang_clean`, `aa_lang_gate`, `aa_port_langs`, `aa_port_analyze`, `aa_port_bridge`, `aa_port_diff`, `aa_port_gate`, `aa_re_inspect`, `aa_re_strings`, `aa_re_asar`, `aa_re_expose_gate`, `aa_game_verify`, `aa_video_verify`, `aa_web_new`, `aa_web_audit`, `aa_web_tokens`.
 
 ---
 

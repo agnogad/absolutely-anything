@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/logo.jpg" alt="absolutely-anything" width="220">
+</p>
+
 <h1 align="center">absolutely-anything (<code>aa</code>)</h1>
 
 <p align="center">

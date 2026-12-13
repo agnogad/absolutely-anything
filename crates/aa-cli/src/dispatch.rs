@@ -431,6 +431,50 @@ pub fn dispatch_mcp_tool(
                 timeout_secs,
             ))
         }
+        #[cfg(feature = "video")]
+        "aa_video_verify" => {
+            let dir = args
+                .get("dir")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "missing required argument `dir`".to_owned())?;
+            Ok(aa_video::run_verify(Path::new(dir), strictness))
+        }
+        #[cfg(feature = "web")]
+        "aa_web_audit" => {
+            let p = args
+                .get("path")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "missing required argument `path`".to_owned())?;
+            Ok(aa_web::run_audit(Path::new(p), strictness))
+        }
+        #[cfg(feature = "web")]
+        "aa_web_tokens" => {
+            let p = args
+                .get("path")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "missing required argument `path`".to_owned())?;
+            Ok(aa_web::run_tokens(Path::new(p), strictness))
+        }
+        #[cfg(feature = "web")]
+        "aa_web_new" => {
+            let name = args
+                .get("name")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "missing required argument `name`".to_owned())?;
+            let template = match args.get("template").and_then(Value::as_str) {
+                Some("dashboard") => aa_web::WebTemplate::Dashboard,
+                Some("docs") => aa_web::WebTemplate::Docs,
+                Some("app") => aa_web::WebTemplate::App,
+                _ => aa_web::WebTemplate::Landing,
+            };
+            let palette = match args.get("palette").and_then(Value::as_str) {
+                Some("editorial") => aa_web::WebPalette::Editorial,
+                Some("brutalist") => aa_web::WebPalette::Brutalist,
+                Some("warm") => aa_web::WebPalette::Warm,
+                _ => aa_web::WebPalette::Obsidian,
+            };
+            Ok(aa_web::run_new(&cwd, name, template, palette))
+        }
         "aa_setup" => {
             let agent = match args.get("agent").and_then(Value::as_str) {
                 Some("claude") => AgentTarget::Claude,

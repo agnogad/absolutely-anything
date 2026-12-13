@@ -224,6 +224,93 @@ pub fn run_selftest(strictness: Strictness) -> EvidenceReceipt {
                 Vec::new(),
             ));
         }
+
+        let ss = aa_game::run_new(
+            &base,
+            "voxel_car",
+            "sprite-stacking",
+            aa_game::GameTemplate::SpriteStack,
+            aa_game::GameStyle::Pixel,
+        );
+        if ss.exit_code == 0 && base.join("voxel_car/index.html").is_file() {
+            checks.push(CheckResult::pass("selftest_game_sprite_stack"));
+        } else {
+            checks.push(CheckResult::fail(
+                "selftest_game_sprite_stack",
+                "sprite-stack template scaffold failed",
+                Vec::new(),
+            ));
+        }
+    }
+
+    // 5. `aa video`: Scaffold + composition/seek contract verification.
+    #[cfg(feature = "video")]
+    {
+        let cfg = aa_video::VideoConfig {
+            title: "Selftest Promo".to_owned(),
+            template: aa_video::VideoTemplate::Promo,
+            width: 1280,
+            height: 720,
+            fps: 30,
+            duration_secs: 3,
+        };
+        let created = aa_video::run_new(&base, "demo_vid", &cfg);
+        let verified = aa_video::run_verify(&base.join("demo_vid"), Strictness::Normal);
+        if created.exit_code == 0 && verified.exit_code == 0 {
+            checks.push(CheckResult::pass("selftest_video_contract"));
+        } else {
+            checks.push(CheckResult::fail(
+                "selftest_video_contract",
+                format!("new={}, verify={}", created.exit_code, verified.exit_code),
+                Vec::new(),
+            ));
+        }
+    }
+
+    // 6. `aa web`: Clean scaffold passes audit + WCAG AA tokens; injected purple slop fails audit.
+    #[cfg(feature = "web")]
+    {
+        let created = aa_web::run_new(
+            &base,
+            "clean_site",
+            aa_web::WebTemplate::Landing,
+            aa_web::WebPalette::Obsidian,
+        );
+        let site_dir = base.join("clean_site");
+        let audit_ok = aa_web::run_audit(&site_dir, Strictness::Normal);
+        let tokens_ok = aa_web::run_tokens(&site_dir, Strictness::Normal);
+        if created.exit_code == 0 && audit_ok.exit_code == 0 && tokens_ok.exit_code == 0 {
+            checks.push(CheckResult::pass("selftest_web_clean_and_wcag"));
+        } else {
+            checks.push(CheckResult::fail(
+                "selftest_web_clean_and_wcag",
+                format!(
+                    "new={}, audit={}, tokens={}",
+                    created.exit_code, audit_ok.exit_code, tokens_ok.exit_code
+                ),
+                Vec::new(),
+            ));
+        }
+
+        let slop_dir = base.join("slop_site");
+        let slop_setup = fs::create_dir_all(&slop_dir).and_then(|()| {
+            fs::write(
+                slop_dir.join("index.html"),
+                "<html><body><img src='x.png'><p>Revolutionize your workflow</p></body></html>",
+            )
+        });
+        if slop_setup.is_ok() {
+            let slop_audit = aa_web::run_audit(&slop_dir, Strictness::Normal);
+            if slop_audit.exit_code == 1 {
+                checks.push(CheckResult::pass("selftest_web_slop_caught"));
+            } else {
+                checks.push(CheckResult::fail(
+                    "selftest_web_slop_caught",
+                    "web audit failed to catch AI slop and missing alt/lang",
+                    Vec::new(),
+                ));
+            }
+        }
     }
 
     if let Err(err) = fs::remove_dir_all(&base) {

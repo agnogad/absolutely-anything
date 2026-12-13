@@ -13,6 +13,8 @@ dependencies = [
  "aa-port",
  "aa-re",
  "aa-setup",
+ "aa-video",
+ "aa-web",
  "clap",
  "serde_json",
  "tokio",
@@ -99,6 +101,27 @@ dependencies = [
 
 [[package]]
 name = "aa-setup"
+version = "0.1.0"
+dependencies = [
+ "aa-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "aa-video"
+version = "0.1.0"
+dependencies = [
+ "aa-core",
+ "aa-game",
+ "axum",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "aa-web"
 version = "0.1.0"
 dependencies = [
  "aa-core",

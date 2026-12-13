@@ -222,6 +222,55 @@ pub fn tool_definitions() -> Value {
                 }
             },
             {
+                "name": "aa_video_verify",
+                "description": "Verify programmatic video composition.json, window.__AA_VIDEO__ seek contract, and Chromium/ffmpeg readiness.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "dir": { "type": "string" },
+                        "strict": { "type": "boolean" }
+                    },
+                    "required": ["dir"]
+                }
+            },
+            {
+                "name": "aa_web_audit",
+                "description": "Run zero-runtime WCAG 2.2 accessibility and anti-slop UI/UX design audit on HTML/CSS/TSX/Vue/Svelte.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" },
+                        "strict": { "type": "boolean" }
+                    },
+                    "required": ["path"]
+                }
+            },
+            {
+                "name": "aa_web_tokens",
+                "description": "Extract CSS custom property design tokens and verify WCAG 2.2 AA (>=4.5:1) contrast ratios.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" }
+                    },
+                    "required": ["path"]
+                }
+            },
+            {
+                "name": "aa_web_new",
+                "description": "Scaffold an intentional, WCAG AA compliant, anti-slop web project with DESIGN.md and tokens.css.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "name": { "type": "string" },
+                        "template": { "type": "string", "enum": ["landing", "dashboard", "docs", "app"] },
+                        "palette": { "type": "string", "enum": ["editorial", "obsidian", "brutalist", "warm"] },
+                        "cwd": { "type": "string" }
+                    },
+                    "required": ["name"]
+                }
+            },
+            {
                 "name": "aa_setup",
                 "description": "Detect coding agents and preview or install MCP config and skills.",
                 "inputSchema": {

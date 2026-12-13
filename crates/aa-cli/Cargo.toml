@@ -9,11 +9,13 @@ name = "aa"
 path = "src/main.rs"
 
 [features]
-default = ["lang", "port", "re", "game"]
+default = ["lang", "port", "re", "game", "video", "web"]
 lang = ["dep:aa-lang"]
 port = ["dep:aa-port"]
 re = ["dep:aa-re"]
 game = ["dep:aa-game"]
+video = ["dep:aa-video"]
+web = ["dep:aa-web"]
 
 [dependencies]
 aa-core.workspace = true
@@ -23,6 +25,8 @@ aa-lang = { workspace = true, optional = true }
 aa-port = { workspace = true, optional = true }
 aa-re = { workspace = true, optional = true }
 aa-game = { workspace = true, optional = true }
+aa-video = { workspace = true, optional = true }
+aa-web = { workspace = true, optional = true }
 clap.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

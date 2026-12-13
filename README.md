@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>One deterministic 2.4ms pure-Rust binary, unified MCP server (stdio + HTTP), and embedded agent skill harness.</strong><br>
-  Consolidates <code>ohmyrust</code>, <code>ohmygo</code>, <code>rust-anything</code>, <code>go-anything</code>, <code>REA</code>, and <code>Game-Anything</code> — plus <strong>any-language-to-any-language</strong> differential porting — under one verifiable <code>EvidenceReceipt</code> contract.<br>
+  Consolidates <code>ohmyrust</code>, <code>ohmygo</code>, <code>rust-anything</code>, <code>go-anything</code>, <code>REA</code>, <code>Game-Anything</code>, <code>sprite-stacking</code>, <code>Remotion</code>/<code>Hyperframes</code>, and <code>Astryx</code>/<code>Hallmark</code>/<code>Impeccable</code>/<code>UI-UX-Pro-Max</code> under one verifiable <code>EvidenceReceipt</code> contract.<br>
   <a href="#why-absolutely-anything"><strong>Why <code>aa</code>?</strong></a> ·
   <a href="#install"><strong>Install</strong></a> ·
   <a href="#real-world-examples"><strong>Examples</strong></a> ·
@@ -18,7 +18,7 @@
   <img src="https://img.shields.io/badge/pure-Rust-d9532f" alt="Pure Rust">
   <img src="https://img.shields.io/badge/startup-2.4ms-161614" alt="2.4ms startup">
   <img src="https://img.shields.io/badge/porting-22%2B%20languages%20(any→any)-d9532f" alt="22+ languages any-to-any">
-  <img src="https://img.shields.io/badge/MCP%20tools-17%20(stdio%20%2B%20HTTP)-161614" alt="17 MCP tools">
+  <img src="https://img.shields.io/badge/MCP%20tools-21%20(stdio%20%2B%20HTTP)-161614" alt="21 MCP tools">
   <img src="https://img.shields.io/badge/agents-6%20supported-d9532f" alt="6 coding agents">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-161614" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Made%20in-T%C3%BCrkiye%20%F0%9F%87%B9%F0%9F%87%B7-E30A17" alt="Made in Türkiye">
@@ -52,8 +52,10 @@ Previously, preventing these failures meant juggling **six separate tools and th
 | **Language Harness** | `ohmyrust` + `ohmygo` | `aa lang` (`doctor`, `init`, `new`, `audit`, `clean`, `gate`) | Zero-compile static scanner, wrapper conflict detector, degraded-aware gates |
 | **Any-to-Any Porting** | `rust-anything` + `go-anything` + **Universal** | `aa port` (`langs`, `analyze`, `bridge`, `record`, `diff`, `gate`, `bench`, `front-door`, `selftest`) | `oxc_parser` + 22-language registry + custom `--to <any>` + BLAKE3 `known-diffs` + `axum` strangler-fig proxy |
 | **Reverse Engineering** | `REA` | `aa re` (`inspect`, `asar`, `decompile`, `expose-gate`, `env-build`) | `goblin` (ELF/PE/Mach-O), `zip` (APK), native `.asar` + `oxc` IPC tracer, HAR → `axum` mock server |
-| **Playable Browser Games** | `Game-Anything` | `aa game` (`new`, `serve`, `verify`, `env`) | 4 templates (`simulation`, `puzzle`, `card`, `strategy`), `axum` dev server, pure-Rust CDP verifier (`tokio-tungstenite`) |
-| **Cross-Domain Factory** | Unified Kernel | `aa pipeline run`, `aa setup`, `aa mcp`, `aa selftest` | Declarative TOML pipelines, 6-agent installer, 17-tool stdio/HTTP MCP server |
+| **Playable Browser Games** | `Game-Anything` + `sprite-stacking` | `aa game` (`new`, `serve`, `verify`, `env`) | 5 templates (`simulation`, `puzzle`, `card`, `strategy`, **2.5D `sprite-stack`**), `axum` server, pure-Rust CDP verifier |
+| **Programmatic Videos** | `remotion` + `hyperframes` | `aa video` (`new`, `preview`, `verify`, `render`) | Declarative `composition.json`, deterministic `window.__AA_VIDEO__.seek(frame)` API, `axum` scrubber preview, CDP/ffmpeg render pipeline |
+| **Web Design &amp; A11y** | `astryx` + `hallmark` + `impeccable` + `ui-ux-pro-max` | `aa web` (`new`, `audit`, `tokens`) | Anti-slop UI/UX gate (purple-glow &amp; cliché copy traps), WCAG 2.2 static a11y + exact relative-luminance contrast (`>= 4.5:1`) |
+| **Cross-Domain Factory** | Unified Kernel | `aa pipeline run`, `aa setup`, `aa mcp`, `aa selftest` | Declarative TOML pipelines, 6-agent installer, 21-tool stdio/HTTP MCP server |
 
 ```text
 +-------------------------------------------------------------------------+
@@ -155,21 +157,35 @@ aa re expose-gate ./dist --strict --json
 aa re env-build ./session.har --port 8080 --serve
 ```
 
-### 3. Build & Verify Playable Browser Games with AgentEnv
+### 3. Build & Verify Playable Browser Games (incl. 2.5D Sprite-Stacking)
 
 ```bash
-# Scaffold a rule-embedded HTML5/Canvas game (simulation | puzzle | card | strategy)
-aa game new market-sim --topic "supply-demand" --template strategy --style comic
+# Scaffold a 2.5D voxel sprite-stacked game (or simulation | puzzle | card | strategy)
+aa game new voxel-racer --topic "arcade-drift" --template sprite-stack --style pixel
 
 # Serve locally or verify via pure-Rust headless Chromium CDP (zero Node.js / Playwright)
-aa game serve ./market-sim --port 4173
-aa game verify ./market-sim --details --screenshots ./frames --json
+aa game serve ./voxel-racer --port 4173
+aa game verify ./voxel-racer --details --screenshots ./frames --json
 
 # Step the game's AgentEnv directly over stdio for RL / playtesting rollouts
-printf '{"cmd":"reset"}\n{"cmd":"step","action":"advance"}\n' | aa game env ./market-sim
+printf '{"cmd":"reset"}\n{"cmd":"step","action":"advance"}\n' | aa game env ./voxel-racer
 ```
 
-### 4. Chain All Domains in One Declarative Pipeline
+### 4. Programmatic Video Studio & Anti-Slop Web Design Gates
+
+```bash
+# Scaffold a Remotion/Hyperframes-style programmatic video composition (no Node.js)
+aa video new launch-promo --title "Meet absolutely-anything" --fps 30 --duration 6
+aa video preview ./launch-promo --port 4174
+aa video verify ./launch-promo --json
+
+# Scaffold an intentional, WCAG AA verified site with DESIGN.md + tokens.css
+aa web new studio --template landing --palette obsidian
+aa web audit ./studio --json      # catches purple-glow AI slop, cliché copy, missing alt/lang/focus
+aa web tokens ./studio --json     # mathematically proves WCAG 2.2 AA (>= 4.5:1) contrast ratio
+```
+
+### 5. Chain All Domains in One Declarative Pipeline
 
 ```toml
 # aa-pipeline.toml
@@ -226,11 +242,13 @@ Measured directly on this repository's `--release` binary (`x86_64` Linux, `rust
 - **Language (`aa lang`)**: `doctor`, `init`, `new <cli|lib|service|workspace>`, `audit`, `clean`, `gate`
 - **Porting (`aa port`)**: `langs`, `analyze`, `bridge`, `record`, `diff`, `gate`, `bench`, `front-door`, `selftest`
 - **Reverse Engineering (`aa re`)**: `inspect`, `asar`, `decompile`, `expose-gate`, `env-build`
-- **Games (`aa game`)**: `new`, `serve`, `verify`, `env`
+- **Games (`aa game`)**: `new` (`simulation|puzzle|card|strategy|sprite-stack`), `serve`, `verify`, `env`
+- **Videos (`aa video`)**: `new`, `preview`, `verify`, `render`
+- **Web Design (`aa web`)**: `new`, `audit`, `tokens`
 
 Every command supports `--json`, `--strict`, `--cwd <path>`, and `--timeout <sec>`.
 
-### Unified MCP Server (17 Tools)
+### Unified MCP Server (21 Tools)
 
 Start over stdio (for Claude Code, Codex, Cursor, Gemini CLI) or Streamable HTTP (`/mcp`):
 
@@ -239,7 +257,7 @@ aa mcp --transport stdio
 aa mcp --transport http --port 8765
 ```
 
-Exposed tools: `aa_doctor`, `aa_setup`, `aa_selftest`, `aa_lang_doctor`, `aa_lang_init`, `aa_lang_audit`, `aa_lang_clean`, `aa_lang_gate`, `aa_port_langs`, `aa_port_analyze`, `aa_port_bridge`, `aa_port_diff`, `aa_port_gate`, `aa_re_inspect`, `aa_re_asar`, `aa_re_expose_gate`, `aa_game_verify`.
+Exposed tools: `aa_doctor`, `aa_setup`, `aa_selftest`, `aa_lang_doctor`, `aa_lang_init`, `aa_lang_audit`, `aa_lang_clean`, `aa_lang_gate`, `aa_port_langs`, `aa_port_analyze`, `aa_port_bridge`, `aa_port_diff`, `aa_port_gate`, `aa_re_inspect`, `aa_re_asar`, `aa_re_expose_gate`, `aa_game_verify`, `aa_video_verify`, `aa_web_new`, `aa_web_audit`, `aa_web_tokens`.
 
 ---
 
@@ -272,11 +290,13 @@ absolutely-anything/
 │   ├── aa-lang/           # Rust (ohmyrust) + Go (ohmygo) harnesses
 │   ├── aa-port/           # 22+ language registry, any-to-any bridge, diff/fuzz gate, Axum proxy
 │   ├── aa-re/             # goblin ELF/PE/Mach-O, ASAR + oxc IPC, decompile, expose-gate, HAR mock
-│   ├── aa-game/           # 4 game templates, Axum serve, pure-Rust WebSocket CDP verifier, AgentEnv
-│   ├── aa-mcp/            # Native JSON-RPC 2.0 MCP server (stdio + Streamable HTTP)
-│   ├── aa-setup/          # 6-agent config detector, backup, MCP registration & embedded skills
-│   └── aa-cli/            # `aa` binary, feature gates, selftest & E2E CLI integration tests
-└── skills/                # Embedded agent skill markdowns (SKILL.md + 5 domain guides)
+│   ├── aa-game/           # 5 game templates (incl. 2.5D sprite-stack), Axum serve, Rust CDP, AgentEnv
+│   ├── aa-video/          # Programmatic video studio (composition.json, __AA_VIDEO__, preview, render)
+│   ├── aa-web/            # Anti-slop UI/UX gate, WCAG 2.2 luminance contrast calculator, bespoke templates
+│   ├── aa-mcp/            # Native JSON-RPC 2.0 MCP server (21 tools, stdio + Streamable HTTP)
+│   ├── aa-setup/          # 6-agent config detector, backup, MCP registration & 8 embedded skills
+│   └── aa-cli/            # `aa` binary, feature gates, 18-check selftest & E2E CLI integration tests
+└── skills/                # Embedded agent skill markdowns (SKILL.md + 7 domain guides)
 ```
 
 ---

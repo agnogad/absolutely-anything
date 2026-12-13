@@ -12,6 +12,7 @@ pub enum GameTemplate {
     Puzzle,
     Card,
     Strategy,
+    SpriteStack,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -76,6 +77,7 @@ pub fn run_new(
         GameTemplate::Puzzle => 4,
         GameTemplate::Card => 6,
         GameTemplate::Strategy => 8,
+        GameTemplate::SpriteStack => 5,
     };
 
     let rules_json = serde_json::to_string_pretty(&serde_json::json!({
@@ -88,6 +90,45 @@ pub fn run_new(
         "actions": ["advance", "hold", "reset"]
     }))
     .unwrap_or_else(|_| "{}".to_owned());
+
+    let is_sprite_stack = template == GameTemplate::SpriteStack;
+    let render_snippet = if is_sprite_stack {
+        format!(
+            r##"      ctx.fillStyle = "{panel}";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // 2.5D Sprite-Stacking voxel renderer (inspired by danielwh2/sprite-stacking)
+      const layers = 8 + state.score * 2;
+      const angle = state.steps * 0.35;
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2 + 24;
+      for (let z = 0; z < layers; z++) {{
+        ctx.save();
+        ctx.translate(cx, cy - z * 4);
+        ctx.rotate(angle);
+        ctx.fillStyle = z === layers - 1 ? (state.won ? "{win_color}" : "{accent}") : (z % 2 === 0 ? "#334155" : "#475569");
+        ctx.fillRect(-36, -24, 72, 48);
+        ctx.strokeStyle = "#0f172a";
+        ctx.strokeRect(-36, -24, 72, 48);
+        ctx.restore();
+      }}
+      ctx.fillStyle = "{text_color}";
+      ctx.font = "14px monospace";
+      ctx.fillText("2.5D sprite-stack layers=" + layers + " score=" + state.score + "/" + state.winScore, 16, 28);
+      hud.textContent = JSON.stringify(state);"##
+        )
+    } else {
+        format!(
+            r##"      ctx.fillStyle = "{panel}";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = state.won ? "{win_color}" : "{accent}";
+      const barWidth = Math.min(440, Math.round((state.score / state.winScore) * 420) + 20);
+      ctx.fillRect(20, 100, barWidth, 40);
+      ctx.fillStyle = "{text_color}";
+      ctx.font = "16px monospace";
+      ctx.fillText("score=" + state.score + "/" + state.winScore + " steps=" + state.steps, 20, 60);
+      hud.textContent = JSON.stringify(state);"##
+        )
+    };
 
     let index_html = format!(
         r##"<!doctype html>
@@ -119,15 +160,7 @@ pub fn run_new(
     const hud = document.getElementById("hud");
 
     function render() {{
-      ctx.fillStyle = "{panel}";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = state.won ? "{win_color}" : "{accent}";
-      const barWidth = Math.min(440, Math.round((state.score / state.winScore) * 420) + 20);
-      ctx.fillRect(20, 100, barWidth, 40);
-      ctx.fillStyle = "{text_color}";
-      ctx.font = "16px monospace";
-      ctx.fillText("score=" + state.score + "/" + state.winScore + " steps=" + state.steps, 20, 60);
-      hud.textContent = JSON.stringify(state);
+{render_snippet}
     }}
 
     window.__AA_ENV__ = {{

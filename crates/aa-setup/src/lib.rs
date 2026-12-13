@@ -23,6 +23,14 @@ pub const EMBEDDED_SKILLS: &[(&str, &str)] = &[
         "game-builder.md",
         include_str!("../../../skills/game-builder.md"),
     ),
+    (
+        "video-studio.md",
+        include_str!("../../../skills/video-studio.md"),
+    ),
+    (
+        "web-design.md",
+        include_str!("../../../skills/web-design.md"),
+    ),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

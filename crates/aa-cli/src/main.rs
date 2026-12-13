@@ -85,11 +85,23 @@ enum Commands {
         #[command(subcommand)]
         action: ReCmd,
     },
-    /// Playable browser game scaffolding and verification (Game-Anything).
+    /// Playable browser game scaffolding and verification (Game-Anything + Sprite-Stacking).
     #[cfg(feature = "game")]
     Game {
         #[command(subcommand)]
         action: GameCmd,
+    },
+    /// Programmatic video composition, preview, and frame-driven rendering (Remotion + Hyperframes).
+    #[cfg(feature = "video")]
+    Video {
+        #[command(subcommand)]
+        action: VideoCmd,
+    },
+    /// Intentional web design scaffolding, WCAG 2.2 tokens, and anti-slop UI/UX auditing.
+    #[cfg(feature = "web")]
+    Web {
+        #[command(subcommand)]
+        action: WebCmd,
     },
 }
 
@@ -242,6 +254,57 @@ enum GameCmd {
     },
 }
 
+#[cfg(feature = "video")]
+#[derive(Debug, Subcommand)]
+enum VideoCmd {
+    New {
+        name: String,
+        #[arg(long)]
+        title: String,
+        #[arg(long, value_enum, default_value_t = CliVideoTemplate::Promo)]
+        template: CliVideoTemplate,
+        #[arg(long, default_value_t = 1920)]
+        width: u32,
+        #[arg(long, default_value_t = 1080)]
+        height: u32,
+        #[arg(long, default_value_t = 30)]
+        fps: u32,
+        #[arg(long, default_value_t = 6)]
+        duration: u32,
+    },
+    Preview {
+        dir: PathBuf,
+        #[arg(long, default_value_t = 4174)]
+        port: u16,
+    },
+    Verify {
+        dir: PathBuf,
+    },
+    Render {
+        dir: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+}
+
+#[cfg(feature = "web")]
+#[derive(Debug, Subcommand)]
+enum WebCmd {
+    New {
+        name: String,
+        #[arg(long, value_enum, default_value_t = CliWebTemplate::Landing)]
+        template: CliWebTemplate,
+        #[arg(long, value_enum, default_value_t = CliWebPalette::Obsidian)]
+        palette: CliWebPalette,
+    },
+    Audit {
+        path: PathBuf,
+    },
+    Tokens {
+        path: PathBuf,
+    },
+}
+
 #[derive(Debug, Clone, Copy, ValueEnum)]
 enum CliAgent {
     All,
@@ -356,6 +419,7 @@ enum CliGameTemplate {
     Puzzle,
     Card,
     Strategy,
+    SpriteStack,
 }
 
 #[cfg(feature = "game")]
@@ -366,6 +430,68 @@ impl From<CliGameTemplate> for aa_game::GameTemplate {
             CliGameTemplate::Puzzle => Self::Puzzle,
             CliGameTemplate::Card => Self::Card,
             CliGameTemplate::Strategy => Self::Strategy,
+            CliGameTemplate::SpriteStack => Self::SpriteStack,
+        }
+    }
+}
+
+#[cfg(feature = "video")]
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum CliVideoTemplate {
+    Promo,
+    Explainer,
+    Demo,
+}
+
+#[cfg(feature = "video")]
+impl From<CliVideoTemplate> for aa_video::VideoTemplate {
+    fn from(value: CliVideoTemplate) -> Self {
+        match value {
+            CliVideoTemplate::Promo => Self::Promo,
+            CliVideoTemplate::Explainer => Self::Explainer,
+            CliVideoTemplate::Demo => Self::Demo,
+        }
+    }
+}
+
+#[cfg(feature = "web")]
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum CliWebTemplate {
+    Landing,
+    Dashboard,
+    Docs,
+    App,
+}
+
+#[cfg(feature = "web")]
+impl From<CliWebTemplate> for aa_web::WebTemplate {
+    fn from(value: CliWebTemplate) -> Self {
+        match value {
+            CliWebTemplate::Landing => Self::Landing,
+            CliWebTemplate::Dashboard => Self::Dashboard,
+            CliWebTemplate::Docs => Self::Docs,
+            CliWebTemplate::App => Self::App,
+        }
+    }
+}
+
+#[cfg(feature = "web")]
+#[derive(Debug, Clone, Copy, ValueEnum)]
+enum CliWebPalette {
+    Editorial,
+    Obsidian,
+    Brutalist,
+    Warm,
+}
+
+#[cfg(feature = "web")]
+impl From<CliWebPalette> for aa_web::WebPalette {
+    fn from(value: CliWebPalette) -> Self {
+        match value {
+            CliWebPalette::Editorial => Self::Editorial,
+            CliWebPalette::Obsidian => Self::Obsidian,
+            CliWebPalette::Brutalist => Self::Brutalist,
+            CliWebPalette::Warm => Self::Warm,
         }
     }
 }
@@ -681,6 +807,49 @@ fn main() -> ProcessExitCode {
                     }
                 };
             }
+        },
+        #[cfg(feature = "video")]
+        Commands::Video { action } => match action {
+            VideoCmd::New {
+                name,
+                title,
+                template,
+                width,
+                height,
+                fps,
+                duration,
+            } => {
+                let cfg = aa_video::VideoConfig {
+                    title,
+                    template: template.into(),
+                    width,
+                    height,
+                    fps,
+                    duration_secs: duration,
+                };
+                aa_video::run_new(&cwd, &name, &cfg)
+            }
+            VideoCmd::Preview { dir, port } => {
+                return match dispatch::run_async(aa_video::preview_video(&dir, port)) {
+                    Ok(Ok(())) => ProcessExitCode::SUCCESS,
+                    Ok(Err(e)) | Err(e) => {
+                        eprintln!("{e}");
+                        ProcessExitCode::from(1)
+                    }
+                };
+            }
+            VideoCmd::Verify { dir } => aa_video::run_verify(&dir, strictness),
+            VideoCmd::Render { dir, out } => aa_video::run_render(&dir, &out, strictness),
+        },
+        #[cfg(feature = "web")]
+        Commands::Web { action } => match action {
+            WebCmd::New {
+                name,
+                template,
+                palette,
+            } => aa_web::run_new(&cwd, &name, template.into(), palette.into()),
+            WebCmd::Audit { path } => aa_web::run_audit(&path, strictness),
+            WebCmd::Tokens { path } => aa_web::run_tokens(&path, strictness),
         },
     };
 

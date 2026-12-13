@@ -335,6 +335,23 @@ pub fn dispatch_mcp_tool(
             strictness,
         )),
         #[cfg(feature = "lang")]
+        "aa_lang_rules" => Ok(aa_lang::fix::run_list_rules(parse_lang_arg(args))),
+        #[cfg(feature = "lang")]
+        "aa_lang_fix" => {
+            let mode = if args.get("apply").and_then(Value::as_bool) == Some(true) {
+                aa_lang::ApplyMode::Apply
+            } else {
+                aa_lang::ApplyMode::DryRun
+            };
+            Ok(aa_lang::fix::run_fix(
+                &cwd,
+                parse_lang_arg(args),
+                mode,
+                strictness,
+                timeout_secs,
+            ))
+        }
+        #[cfg(feature = "lang")]
         "aa_lang_clean" => {
             let mode = if args.get("dry_run").and_then(Value::as_bool) == Some(true) {
                 aa_lang::ApplyMode::DryRun

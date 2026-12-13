@@ -91,6 +91,28 @@ pub fn tool_definitions() -> Value {
                 }
             },
             {
+                "name": "aa_lang_rules",
+                "description": "List all static anti-pattern audit rules across all 12 supported languages.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "lang": { "type": "string", "enum": ["rust", "go", "python", "typescript", "javascript", "cpp", "java", "kotlin", "csharp", "zig", "ruby", "php"] }
+                    }
+                }
+            },
+            {
+                "name": "aa_lang_fix",
+                "description": "Preview or apply safe auto-formatting/auto-fixes for any supported language and re-audit.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "lang": { "type": "string", "enum": ["rust", "go", "python", "typescript", "javascript", "cpp", "java", "kotlin", "csharp", "zig", "ruby", "php"] },
+                        "cwd": { "type": "string" },
+                        "apply": { "type": "boolean" }
+                    }
+                }
+            },
+            {
                 "name": "aa_lang_clean",
                 "description": "Measure and reclaim ./target or Go build/test cache bloat.",
                 "inputSchema": {

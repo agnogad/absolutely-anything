@@ -228,11 +228,20 @@ impl EvidenceReceipt {
                 }));
             } else {
                 for finding in &check.findings {
-                    results.push(serde_json::json!({
+                    let mut item = serde_json::json!({
                         "ruleId": check.name,
                         "level": level,
                         "message": { "text": finding }
-                    }));
+                    });
+                    if let Some((uri, start_line)) = parse_finding_location(finding) {
+                        item["locations"] = serde_json::json!([{
+                            "physicalLocation": {
+                                "artifactLocation": { "uri": uri },
+                                "region": { "startLine": start_line }
+                            }
+                        }]);
+                    }
+                    results.push(item);
                 }
             }
         }
@@ -252,6 +261,18 @@ impl EvidenceReceipt {
         });
         Ok(serde_json::to_string_pretty(&sarif)?)
     }
+}
+
+#[must_use]
+fn parse_finding_location(finding: &str) -> Option<(String, usize)> {
+    let first_token = finding.split_whitespace().next()?;
+    let trimmed = first_token.trim_end_matches(':');
+    let (file, line_str) = trimmed.rsplit_once(':')?;
+    let line = line_str.parse::<usize>().ok()?;
+    if file.is_empty() || line == 0 {
+        return None;
+    }
+    Some((file.to_owned(), line))
 }
 
 #[must_use]
@@ -341,5 +362,13 @@ mod tests {
         let val: serde_json::Value = serde_json::from_str(&raw).unwrap();
         assert_eq!(val["version"], "2.1.0");
         assert_eq!(val["runs"][0]["results"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            val["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["artifactLocation"]["uri"],
+            "index.html"
+        );
+        assert_eq!(
+            val["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["region"]["startLine"],
+            1
+        );
     }
 }

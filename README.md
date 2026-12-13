@@ -19,7 +19,7 @@
   <img src="https://img.shields.io/badge/startup-2.4ms-161614" alt="2.4ms startup">
   <img src="https://img.shields.io/badge/porting-23%2B%20languages%20(any→any)-d9532f" alt="23+ languages any-to-any">
   <img src="https://img.shields.io/badge/lang%20harness-12%20languages-d9532f" alt="12-language harness">
-  <img src="https://img.shields.io/badge/MCP%20tools-26%20(stdio%20%2B%20HTTP)-161614" alt="26 MCP tools">
+  <img src="https://img.shields.io/badge/MCP%20tools-28%20(stdio%20%2B%20HTTP)-161614" alt="28 MCP tools">
   <img src="https://img.shields.io/badge/agents-6%20supported-d9532f" alt="6 coding agents">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-161614" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Made%20in-T%C3%BCrkiye%20%F0%9F%87%B9%F0%9F%87%B7-E30A17" alt="Made in Türkiye">
@@ -270,9 +270,9 @@ Measured directly on this repository's `--release` binary (`x86_64` Linux, `rust
 ## Command Surface
 
 - **Core**: `aa setup`, `aa doctor`, `aa mcp --transport stdio|http [--port 8765]`, `aa pipeline run <file>`, `aa inspect [<receipt.json> | --diff <base> <head>]`, `aa selftest`
-- **12-Language Harness (`aa lang`)**: `doctor`, `init`, `new <cli|lib|service|workspace> --lang <rust|go|python|typescript|javascript|cpp|java|kotlin|csharp|zig|ruby|php>`, `audit` (0–100 score + inline waivers), `clean`, `gate`
+- **12-Language Harness (`aa lang`)**: `doctor`, `init`, `new <cli|lib|service|workspace> --lang <...>`, `audit` (0–100 score + waivers), `rules`, `fix [--apply]`, `clean`, `gate`
 - **Performance (`aa fast`)**: `scan [--cmd ...]`, `verify --baseline <cmd> --candidate <cmd>`, `plan [--mode auto|native|port]`
-- **Porting (`aa port`)**: `langs`, `analyze`, `bridge`, `record`, `diff`, `gate`, `bench`, `front-door`, `selftest`
+- **Porting (`aa port`)**: `langs`, `init-lang`, `analyze`, `bridge`, `record`, `diff`, `gate`, `bench`, `front-door`, `selftest`
 - **Reverse Engineering (`aa re`)**: `inspect`, `strings`, `asar`, `decompile`, `expose-gate`, `env-build`
 - **Games (`aa game`)**: `new` (`simulation|puzzle|card|strategy|sprite-stack`), `serve`, `verify`, `env`
 - **Videos (`aa video`)**: `new`, `preview`, `verify`, `render`
@@ -280,7 +280,7 @@ Measured directly on this repository's `--release` binary (`x86_64` Linux, `rust
 
 Every command supports `--json`, `--format human|json|sarif` (SARIF 2.1.0 for GitHub Code Scanning), `--strict`, `--save-receipt`, `--cwd <path>`, and `--timeout <sec>`.
 
-### Unified MCP Server (26 Tools)
+### Unified MCP Server (28 Tools)
 
 Start over stdio (for Claude Code, Codex, Cursor, Gemini CLI) or Streamable HTTP (`/mcp`):
 
@@ -289,7 +289,7 @@ aa mcp --transport stdio
 aa mcp --transport http --port 8765
 ```
 
-Exposed tools: `aa_doctor`, `aa_setup`, `aa_selftest`, `aa_inspect_diff`, `aa_lang_doctor`, `aa_lang_init`, `aa_lang_audit`, `aa_lang_clean`, `aa_lang_gate`, `aa_fast_scan`, `aa_fast_verify`, `aa_fast_plan`, `aa_port_langs`, `aa_port_analyze`, `aa_port_bridge`, `aa_port_diff`, `aa_port_gate`, `aa_re_inspect`, `aa_re_strings`, `aa_re_asar`, `aa_re_expose_gate`, `aa_game_verify`, `aa_video_verify`, `aa_web_new`, `aa_web_audit`, `aa_web_tokens`.
+Exposed tools: `aa_doctor`, `aa_setup`, `aa_selftest`, `aa_inspect_diff`, `aa_lang_doctor`, `aa_lang_init`, `aa_lang_audit`, `aa_lang_rules`, `aa_lang_fix`, `aa_lang_clean`, `aa_lang_gate`, `aa_fast_scan`, `aa_fast_verify`, `aa_fast_plan`, `aa_port_langs`, `aa_port_analyze`, `aa_port_bridge`, `aa_port_diff`, `aa_port_gate`, `aa_re_inspect`, `aa_re_strings`, `aa_re_asar`, `aa_re_expose_gate`, `aa_game_verify`, `aa_video_verify`, `aa_web_new`, `aa_web_audit`, `aa_web_tokens`.
 
 ---
 

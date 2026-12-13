@@ -175,6 +175,15 @@ fn main() -> ProcessExitCode {
                     aa_lang::init::run_new(&cwd, kind.into(), &name, target_lang)
                 }
                 LangCmd::Audit => aa_lang::audit::run_audit(&cwd, resolved_lang, strictness),
+                LangCmd::Rules => aa_lang::fix::run_list_rules(resolved_lang),
+                LangCmd::Fix { apply } => {
+                    let mode = if apply {
+                        aa_lang::ApplyMode::Apply
+                    } else {
+                        aa_lang::ApplyMode::DryRun
+                    };
+                    aa_lang::fix::run_fix(&cwd, resolved_lang, mode, strictness, cli.timeout)
+                }
                 LangCmd::Clean { dry_run } => {
                     let mode = if dry_run {
                         aa_lang::ApplyMode::DryRun
@@ -191,6 +200,12 @@ fn main() -> ProcessExitCode {
         #[cfg(feature = "port")]
         Commands::Port { action } => match action {
             PortCmd::Langs => aa_port::bridge::run_list_langs(strictness),
+            PortCmd::InitLang {
+                name,
+                ext,
+                entry,
+                run_cmd,
+            } => aa_port::bridge::run_init_lang(&cwd, &name, &ext, &entry, &run_cmd),
             PortCmd::Analyze { path, from } => {
                 aa_port::analyze::run_analyze(&path, from.as_deref(), strictness)
             }

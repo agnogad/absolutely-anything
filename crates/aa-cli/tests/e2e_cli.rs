@@ -108,7 +108,7 @@ fn e2e_mcp_stdio_lists_all_15_tools() {
     let lines: Vec<&str> = stdout.lines().collect();
     assert_eq!(lines.len(), 2);
     let tools_resp: Value = serde_json::from_str(lines[1]).unwrap();
-    assert_eq!(tools_resp["result"]["tools"].as_array().unwrap().len(), 26);
+    assert_eq!(tools_resp["result"]["tools"].as_array().unwrap().len(), 28);
 }
 
 #[test]
@@ -145,26 +145,37 @@ fn e2e_any_to_any_port_langs_and_custom_bridge() {
     assert_eq!(bridge_zig.status.code(), Some(0));
     assert!(dir.join(".aa/port/tax_engine/zig/main.zig").is_file());
 
-    // 3. Custom language (`cobol` -> `umay`) with custom `--target-cmd`.
-    let bridge_custom = Command::new(aa_bin())
+    // 3. Register a reusable custom language plugin (`cobol`) via `aa port init-lang`, then bridge to it.
+    let init_lang = Command::new(aa_bin())
         .args([
             "port",
-            "bridge",
-            "ledger",
-            "--from",
+            "init-lang",
             "cobol",
-            "--to",
-            "umay",
-            "--target-cmd",
-            "umay run main.um",
+            "--ext",
+            "cbl",
+            "--entry",
+            "main.cbl",
+            "--run-cmd",
+            "cobc -x main.cbl && ./main",
             "--json",
             "--cwd",
         ])
         .arg(&dir)
         .output()
         .unwrap();
+    assert_eq!(init_lang.status.code(), Some(0));
+    assert!(dir.join(".aa/port/langs/cobol.toml").is_file());
+
+    let bridge_custom = Command::new(aa_bin())
+        .args([
+            "port", "bridge", "ledger", "--from", "php", "--to", "cobol", "--json", "--cwd",
+        ])
+        .arg(&dir)
+        .output()
+        .unwrap();
     assert_eq!(bridge_custom.status.code(), Some(0));
-    assert!(dir.join(".aa/port/ledger/umay/CONTRACT.md").is_file());
+    let port_toml = fs::read_to_string(dir.join(".aa/port/ledger/port.toml")).unwrap();
+    assert!(port_toml.contains("cobc -x main.cbl"));
 
     let _ = fs::remove_dir_all(&dir);
 }

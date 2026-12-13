@@ -4,11 +4,93 @@ use std::time::Instant;
 
 use aa_core::{CheckResult, EvidenceItem, EvidenceReceipt, Strictness, TargetInfo, hash_bytes};
 
+use serde::{Deserialize, Serialize};
+
 use crate::diff::lock_known_diffs;
 use crate::lang_registry::{
     BUILTIN_LANGUAGES, detect_installed_runtime, find_language, normalize_lang_id,
 };
 use crate::{PortManifest, save_manifest, unit_dir};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CustomLangPlugin {
+    pub id: String,
+    pub extensions: Vec<String>,
+    pub entry_file: String,
+    pub run_cmd: String,
+}
+
+/// Register a reusable custom language plugin in `.aa/port/langs/<name>.toml`.
+#[must_use]
+pub fn run_init_lang(
+    cwd: &Path,
+    name: &str,
+    ext: &str,
+    entry_file: &str,
+    run_cmd: &str,
+) -> EvidenceReceipt {
+    let started = Instant::now();
+    let id = normalize_lang_id(name);
+    let dir = cwd.join(".aa").join("port").join("langs");
+    let dest = dir.join(format!("{id}.toml"));
+    let plugin = CustomLangPlugin {
+        id: id.clone(),
+        extensions: vec![ext.trim_start_matches('.').to_owned()],
+        entry_file: entry_file.to_owned(),
+        run_cmd: run_cmd.to_owned(),
+    };
+
+    let mut checks = Vec::new();
+    let mut evidence = Vec::new();
+    match toml::to_string_pretty(&plugin) {
+        Ok(raw) => {
+            if let Err(err) = fs::create_dir_all(&dir).and_then(|()| fs::write(&dest, &raw)) {
+                checks.push(CheckResult::fail(
+                    "write_lang_plugin",
+                    err.to_string(),
+                    Vec::new(),
+                ));
+            } else {
+                checks.push(CheckResult::pass("write_lang_plugin"));
+                evidence.push(EvidenceItem {
+                    kind: "custom_lang_plugin".to_owned(),
+                    artifact: dest.display().to_string(),
+                    blake3: Some(hash_bytes(raw.as_bytes())),
+                    summary: Some(format!("id={id}, ext=.{ext}, run_cmd={run_cmd}")),
+                });
+            }
+        }
+        Err(err) => checks.push(CheckResult::fail(
+            "serialize_plugin",
+            err.to_string(),
+            Vec::new(),
+        )),
+    }
+
+    EvidenceReceipt::finalize(
+        "aa.port.init_lang",
+        started,
+        Some(TargetInfo {
+            path: dest.display().to_string(),
+            target_lang: Some(id),
+            content_blake3: None,
+        }),
+        checks,
+        evidence,
+        Vec::new(),
+        Strictness::Normal,
+    )
+}
+
+fn load_custom_lang_plugin(cwd: &Path, lang_id: &str) -> Option<CustomLangPlugin> {
+    let path = cwd
+        .join(".aa")
+        .join("port")
+        .join("langs")
+        .join(format!("{lang_id}.toml"));
+    let raw = fs::read_to_string(path).ok()?;
+    toml::from_str(&raw).ok()
+}
 
 struct ScaffoldPlan {
     files: Vec<(String, String)>,
@@ -240,6 +322,7 @@ pub fn run_bridge(
     }
     let known_diffs_hash = lock_known_diffs(known_diffs_content);
 
+    let custom_plugin = load_custom_lang_plugin(cwd, &normalized_to);
     let plan = build_scaffold_plan(unit, &lang_dir, &normalized_to);
     if errors.is_empty() {
         for (rel, content) in &plan.files {
@@ -265,6 +348,7 @@ pub fn run_bridge(
 
     let target_cmd = target_cmd_override
         .map(str::to_owned)
+        .or_else(|| custom_plugin.map(|p| p.run_cmd))
         .unwrap_or(plan.default_cmd);
 
     let manifest = PortManifest {

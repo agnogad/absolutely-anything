@@ -140,6 +140,13 @@ pub enum LangCmd {
         name: String,
     },
     Audit,
+    /// List all static audit rules across 12 supported languages.
+    Rules,
+    /// Run safe auto-formatters/auto-fixes (dry-run by default; pass --apply to execute).
+    Fix {
+        #[arg(long)]
+        apply: bool,
+    },
     Clean {
         #[arg(long)]
         dry_run: bool,
@@ -150,8 +157,18 @@ pub enum LangCmd {
 #[cfg(feature = "port")]
 #[derive(Debug, Subcommand)]
 pub enum PortCmd {
-    /// List all 22+ built-in languages and detect available host runtimes/compilers.
+    /// List all 23+ built-in languages and detect available host runtimes/compilers.
     Langs,
+    /// Register a reusable custom language plugin in `.aa/port/langs/<name>.toml`.
+    InitLang {
+        name: String,
+        #[arg(long)]
+        ext: String,
+        #[arg(long, default_value = "main.src")]
+        entry: String,
+        #[arg(long)]
+        run_cmd: String,
+    },
     /// Rank porting candidates across any supported programming language.
     Analyze {
         path: PathBuf,

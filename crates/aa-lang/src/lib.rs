@@ -2,6 +2,7 @@ pub mod audit;
 pub mod audit_rules;
 pub mod clean;
 pub mod doctor;
+pub mod fix;
 pub mod gate;
 pub mod init;
 pub mod templates;

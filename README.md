@@ -115,6 +115,10 @@ aa selftest --json          # run 14 fault-injected proofs across all 4 engines
 
 ### 1. Port ANY Language to ANY Language with Differential Proof
 
+<p align="center">
+  <img src="docs/port-flow.svg" alt="Any-Language to Any-Language Differential Porting Engine" width="820">
+</p>
+
 `aa port` ships with **22 built-in languages** (`rust`, `go`, `python`, `typescript`, `javascript`, `c`, `cpp`, `zig`, `java`, `kotlin`, `csharp`, `swift`, `ruby`, `php`, `elixir`, `lua`, `shell`, `dart`, `haskell`, `scala`, `ocaml`, `nim`) plus a **custom language escape hatch** (`--to <any> --target-cmd "<cmd>"`).
 
 ```bash
@@ -173,6 +177,10 @@ printf '{"cmd":"reset"}\n{"cmd":"step","action":"advance"}\n' | aa game env ./vo
 
 ### 4. Programmatic Video Studio & Anti-Slop Web Design Gates
 
+<p align="center">
+  <img src="docs/design-comparison.svg" alt="Before and After aa web Anti-Slop Design Comparison" width="820">
+</p>
+
 ```bash
 # Scaffold a Remotion/Hyperframes-style programmatic video composition (no Node.js)
 aa video new launch-promo --title "Meet absolutely-anything" --fps 30 --duration 6
@@ -215,6 +223,10 @@ aa pipeline run aa-pipeline.toml --json
 ---
 
 ## Benchmarks
+
+<p align="center">
+  <img src="docs/bench-comparison.svg" alt="Measured Performance: aa vs Multi-Runtime Stack" width="820">
+</p>
 
 Measured directly on this repository's `--release` binary (`x86_64` Linux, `rustc 1.99.1`, median over 15 runs, zero warm daemon):
 

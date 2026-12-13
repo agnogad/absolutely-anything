@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 390" width="880" height="390" role="img" aria-label="Before and After aa web Anti-Slop Design Comparison">
+  <defs>
+    <linearGradient id="slopPurple" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4C1D95"/>
+      <stop offset="50%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#A855F7"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="880" height="390" rx="14" fill="#0B0C0E" stroke="#262934" stroke-width="1.5"/>
+
+  <!-- Top Title -->
+  <text x="32" y="38" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="17" font-weight="700">Design &amp; Accessibility Gate: Without aa web vs With aa web</text>
+  <text x="32" y="58" fill="#94A3B8" font-family="ui-monospace, monospace" font-size="11.5">aa web audit &amp; aa web tokens catch AI slop and mathematically prove WCAG 2.2 AA (&gt;= 4.5:1) contrast</text>
+
+  <!-- LEFT PANEL: WITHOUT AA WEB (AI SLOP) -->
+  <rect x="28" y="76" width="400" height="290" rx="12" fill="#18122B" stroke="#EF4444" stroke-width="1.5"/>
+  <rect x="44" y="92" width="176" height="24" rx="6" fill="#450A0A"/>
+  <text x="56" y="108" fill="#FCA5A5" font-family="ui-monospace, monospace" font-size="11" font-weight="700">✗ WITHOUT aa web (EXIT 1)</text>
+
+  <!-- Mock Slop Card -->
+  <rect x="44" y="128" width="368" height="148" rx="16" fill="url(#slopPurple)" opacity="0.92"/>
+  <text x="62" y="158" fill="#E9D5FF" font-family="system-ui, sans-serif" font-size="11" letter-spacing="2">✨ NEXT-GEN AI PLATFORM ✨</text>
+  <text x="62" y="186" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="19" font-weight="800">🚀 Revolutionize Your Workflow</text>
+  <text x="62" y="209" fill="#C4B5FD" font-family="system-ui, sans-serif" font-size="12">Unlock the power of seamless synergy today.</text>
+  <rect x="62" y="226" width="116" height="30" rx="15" fill="#A855F7" stroke="#E9D5FF" stroke-width="1"/>
+  <text x="82" y="245" fill="#DDD6FE" font-family="system-ui, sans-serif" font-size="12" font-weight="600">🔥 Get Started</text>
+
+  <!-- Slop Findings -->
+  <text x="44" y="300" fill="#FCA5A5" font-family="ui-monospace, monospace" font-size="11">• AI_SLOP_PURPLE_GLOW  (#7c3aed gradient)</text>
+  <text x="44" y="318" fill="#FCA5A5" font-family="ui-monospace, monospace" font-size="11">• AI_SLOP_GENERIC_COPY ("Revolutionize...")</text>
+  <text x="44" y="336" fill="#FCA5A5" font-family="ui-monospace, monospace" font-size="11">• AI_SLOP_EMOJI_ICON   (🚀 / 🔥 in UI)</text>
+  <text x="44" y="354" fill="#FCA5A5" font-family="ui-monospace, monospace" font-size="11">• WCAG_CONTRAST_FAIL   (2.85:1 &lt; 4.5:1)</text>
+
+  <!-- RIGHT PANEL: WITH AA WEB (INTENTIONAL) -->
+  <rect x="452" y="76" width="400" height="290" rx="12" fill="#111214" stroke="#22C55E" stroke-width="1.5"/>
+  <rect x="468" y="92" width="166" height="24" rx="6" fill="#052E16"/>
+  <text x="480" y="108" fill="#86EFAC" font-family="ui-monospace, monospace" font-size="11" font-weight="700">✓ WITH aa web (EXIT 0)</text>
+
+  <!-- Mock Clean Card -->
+  <rect x="468" y="128" width="368" height="148" rx="8" fill="#16181D" stroke="#2A2E39" stroke-width="1.2"/>
+  <rect x="486" y="146" width="42" height="3" fill="#D9532F"/>
+  <text x="486" y="182" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="21" font-weight="800">Deterministic Systems.</text>
+  <text x="486" y="205" fill="#CBD5E1" font-family="system-ui, sans-serif" font-size="12.5">Token-driven layout, 8px grid, explicit focus states.</text>
+  <rect x="486" y="224" width="148" height="32" rx="4" fill="#111214" stroke="#D9532F" stroke-width="2"/>
+  <text x="502" y="244" fill="#F8FAFC" font-family="system-ui, sans-serif" font-size="12.5" font-weight="700">Explore Architecture</text>
+
+  <!-- Clean Checks -->
+  <text x="468" y="300" fill="#86EFAC" font-family="ui-monospace, monospace" font-size="11">• web_anti_slop_design  PASS (0 findings)</text>
+  <text x="468" y="318" fill="#86EFAC" font-family="ui-monospace, monospace" font-size="11">• web_a11y_wcag_static  PASS (alt/lang/focus)</text>
+  <text x="468" y="336" fill="#86EFAC" font-family="ui-monospace, monospace" font-size="11">• web_wcag_aa_contrast  PASS (17.4:1 AAA)</text>
+  <text x="468" y="354" fill="#86EFAC" font-family="ui-monospace, monospace" font-size="11">• DESIGN.md + tokens.css verified</text>
+</svg>

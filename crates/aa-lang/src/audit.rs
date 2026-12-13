@@ -226,10 +226,8 @@ pub(crate) fn scan_go_tree(cwd: &Path) -> Vec<String> {
             let code = code_only(raw_line);
             let line_no = idx + 1;
 
-            if code.trim_start().starts_with("_ = ") {
-                findings.push(format!(
-                    "{rel}:{line_no} GO_BLANK_ERR: avoid discarding error with `_ = ...`"
-                ));
+            if code.trim_start().starts_with("_ = ") && !raw_line.contains("//") {
+                findings.push(format!("{rel}:{line_no} GO_BLANK_ERR: avoid discarding error with `_ = ...` (or add explanatory `// ...` comment)"));
             }
             if code.contains("panic(") {
                 findings.push(format!(

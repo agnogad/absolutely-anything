@@ -84,15 +84,33 @@ pub fn run_audit(target: &Path, strictness: Strictness) -> EvidenceReceipt {
             }
         }
 
+        // Multi-line aware `<img ...>` alt attribute check (avoids JSX/HTML multi-line false positives).
+        let mut search_from = 0_usize;
+        while let Some(rel_pos) = lower[search_from..].find("<img") {
+            let abs_start = search_from + rel_pos;
+            let after_tag = &lower[abs_start + 4..];
+            let next_ch = after_tag.chars().next();
+            if next_ch.is_some_and(|c| c.is_ascii_whitespace() || c == '>' || c == '/') {
+                let tag_end = lower[abs_start..]
+                    .find('>')
+                    .map_or(lower.len(), |end| abs_start + end + 1);
+                let tag_slice = &lower[abs_start..tag_end];
+                if !tag_slice.contains("alt=") {
+                    let line_no = content[..abs_start].lines().count().max(1);
+                    a11y_findings.push(format!(
+                        "{rel}:{line_no} A11Y_IMG_NO_ALT: <img> missing alt attribute"
+                    ));
+                }
+                search_from = tag_end;
+            } else {
+                search_from = abs_start + 4;
+            }
+        }
+
         for (idx, line) in content.lines().enumerate() {
             let line_no = idx + 1;
             let l = line.to_ascii_lowercase();
 
-            if l.contains("<img") && !l.contains("alt=") {
-                a11y_findings.push(format!(
-                    "{rel}:{line_no} A11Y_IMG_NO_ALT: <img> missing alt attribute"
-                ));
-            }
             if l.contains("<button></button>")
                 || (l.contains("<button") && l.contains("></button>") && !l.contains("aria-label="))
             {
@@ -225,19 +243,41 @@ pub fn run_tokens(target: &Path, strictness: Strictness) -> EvidenceReceipt {
         ));
     } else {
         checks.push(CheckResult::pass("web_design_tokens"));
-        let bg_hex = tokens.get("--bg").or_else(|| tokens.get("--color-bg"));
-        let fg_hex = tokens.get("--fg").or_else(|| tokens.get("--color-fg"));
-        if let (Some(bg), Some(fg)) = (bg_hex, fg_hex)
+        let bg_keys = [
+            "--bg",
+            "--background",
+            "--ground",
+            "--surface",
+            "--color-bg",
+            "--paper",
+        ];
+        let fg_keys = [
+            "--fg",
+            "--foreground",
+            "--ink",
+            "--text",
+            "--color-fg",
+            "--color-text",
+        ];
+        let bg_entry = bg_keys.iter().find_map(|k| tokens.get(*k).map(|v| (*k, v)));
+        let fg_entry = fg_keys.iter().find_map(|k| tokens.get(*k).map(|v| (*k, v)));
+        if let (Some((bg_k, bg)), Some((fg_k, fg))) = (bg_entry, fg_entry)
             && let (Some(bg_rgb), Some(fg_rgb)) = (parse_hex_rgb(bg), parse_hex_rgb(fg))
         {
             let ratio = wcag_contrast_ratio(fg_rgb, bg_rgb);
+            evidence.push(EvidenceItem {
+                kind: "wcag_contrast".to_owned(),
+                artifact: format!("{fg_k} on {bg_k}"),
+                blake3: None,
+                summary: Some(format!("{fg} on {bg} => {ratio:.2}:1")),
+            });
             if ratio >= 4.5 {
                 checks.push(CheckResult::pass("web_wcag_aa_contrast"));
             } else {
                 checks.push(CheckResult::fail(
                     "web_wcag_aa_contrast",
                     format!(
-                        "--fg ({fg}) on --bg ({bg}) contrast is {ratio:.2}:1 (< 4.5:1 WCAG AA)"
+                        "{fg_k} ({fg}) on {bg_k} ({bg}) contrast is {ratio:.2}:1 (< 4.5:1 WCAG AA)"
                     ),
                     Vec::new(),
                 ));

@@ -200,6 +200,14 @@ pub const BUILTIN_LANGUAGES: &[LanguageProfile] = &[
         syntax: SyntaxFamily::Indent,
         entry_file: "main.nim",
     },
+    LanguageProfile {
+        id: "umay",
+        display_name: "Umay",
+        extensions: &["um"],
+        runtime_bins: &["umay"],
+        syntax: SyntaxFamily::Brace,
+        entry_file: "src/main.um",
+    },
 ];
 
 /// Normalize common language aliases (`rs` -> `rust`, `py` -> `python`, `ts` -> `typescript`, etc.).

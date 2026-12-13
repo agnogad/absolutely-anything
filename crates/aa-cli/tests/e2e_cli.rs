@@ -124,7 +124,7 @@ fn e2e_any_to_any_port_langs_and_custom_bridge() {
         .unwrap();
     assert_eq!(langs.status.code(), Some(0));
     let langs_val: Value = serde_json::from_slice(&langs.stdout).unwrap();
-    assert_eq!(langs_val["evidence"].as_array().unwrap().len(), 22);
+    assert_eq!(langs_val["evidence"].as_array().unwrap().len(), 23);
 
     // 2. Built-in target (`zig`) from arbitrary source (`php`).
     let bridge_zig = Command::new(aa_bin())

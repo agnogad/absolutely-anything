@@ -43,28 +43,41 @@ fn collect_source_files(
     for entry in entries.flatten() {
         let p = entry.path();
         let name = entry.file_name();
+        let name_str = name.to_string_lossy();
         if p.is_dir() {
-            if matches!(
-                name.to_string_lossy().as_ref(),
-                ".git"
-                    | "target"
-                    | "node_modules"
-                    | ".aa"
-                    | "dist"
-                    | "__pycache__"
-                    | ".venv"
-                    | "vendor"
-                    | "build"
-            ) {
+            if name_str.starts_with('.')
+                || matches!(
+                    name_str.as_ref(),
+                    "target"
+                        | "node_modules"
+                        | "dist"
+                        | "__pycache__"
+                        | "vendor"
+                        | "build"
+                        | "tests"
+                        | "test"
+                        | "__tests__"
+                        | "testdata"
+                        | "fixtures"
+                )
+            {
                 continue;
             }
             collect_source_files(&p, lang_filter, out);
-        } else if let Some(profile) = detect_language_from_path(&p)
+        } else if !is_test_filename(&name_str)
+            && let Some(profile) = detect_language_from_path(&p)
             && lang_filter.is_none_or(|f| f == profile.id)
         {
             out.push((p, profile));
         }
     }
+}
+
+fn is_test_filename(name: &str) -> bool {
+    name.ends_with("_test.go")
+        || name.contains(".test.")
+        || name.contains(".spec.")
+        || name.starts_with("test_")
 }
 
 fn analyze_file(

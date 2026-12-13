@@ -1,0 +1,20 @@
+[package]
+name = "aa-re"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aa-core.workspace = true
+axum.workspace = true
+goblin.workspace = true
+oxc_allocator.workspace = true
+oxc_parser.workspace = true
+oxc_span.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+zip.workspace = true
+
+[lints]
+workspace = true

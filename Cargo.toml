@@ -1,0 +1,68 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/aa-core",
+    "crates/aa-lang",
+    "crates/aa-setup",
+    "crates/aa-mcp",
+    "crates/aa-port",
+    "crates/aa-re",
+    "crates/aa-game",
+    "crates/aa-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/agnogad/absolutely-anything"
+description = "Unified deterministic Rust CLI, MCP server, and agent harness consolidating lang, port, re, and game workflows."
+
+[workspace.dependencies]
+aa-core = { path = "crates/aa-core" }
+aa-lang = { path = "crates/aa-lang" }
+aa-setup = { path = "crates/aa-setup" }
+aa-mcp = { path = "crates/aa-mcp" }
+aa-port = { path = "crates/aa-port" }
+aa-re = { path = "crates/aa-re" }
+aa-game = { path = "crates/aa-game" }
+
+axum = "0.8"
+base64 = "0.22"
+blake3 = "1.8"
+clap = { version = "4.5", features = ["derive"] }
+futures-util = "0.3"
+goblin = "0.10"
+oxc_allocator = "0.162"
+oxc_ast = "0.162"
+oxc_parser = "0.162"
+oxc_span = "0.162"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util"] }
+tokio-tungstenite = "0.30"
+toml = "0.8"
+zip = { version = "9.9", default-features = false, features = ["deflate"] }
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+allow_attributes_without_reason = "deny"
+redundant_clone = "warn"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+cast_possible_truncation = "warn"
+cast_precision_loss = "warn"
+cast_sign_loss = "warn"
+cast_lossless = "warn"
+await_holding_lock = "deny"
+large_futures = "warn"
+fn_params_excessive_bools = "deny"
+dbg_macro = "deny"
+todo = "warn"

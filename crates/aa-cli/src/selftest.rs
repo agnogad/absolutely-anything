@@ -1,0 +1,249 @@
+use std::fs;
+use std::time::Instant;
+
+use aa_core::{CheckResult, EvidenceReceipt, Strictness, TargetInfo};
+
+/// Run fault-injected end-to-end checks across all 4 engines in an isolated scratch directory.
+#[must_use]
+pub fn run_selftest(strictness: Strictness) -> EvidenceReceipt {
+    let started = Instant::now();
+    let base = std::env::temp_dir().join(format!(
+        "aa-selftest-{}-{}",
+        std::process::id(),
+        started.elapsed().as_nanos()
+    ));
+    if base.exists()
+        && let Err(err) = fs::remove_dir_all(&base)
+    {
+        return EvidenceReceipt::finalize(
+            "aa.selftest",
+            started,
+            None,
+            vec![CheckResult::fail(
+                "clean_scratch",
+                err.to_string(),
+                Vec::new(),
+            )],
+            Vec::new(),
+            Vec::new(),
+            strictness,
+        );
+    }
+
+    let mut checks = Vec::new();
+    if let Err(err) = fs::create_dir_all(&base) {
+        checks.push(CheckResult::fail(
+            "create_scratch",
+            err.to_string(),
+            Vec::new(),
+        ));
+        return EvidenceReceipt::finalize(
+            "aa.selftest",
+            started,
+            None,
+            checks,
+            Vec::new(),
+            Vec::new(),
+            strictness,
+        );
+    }
+
+    // 1. `aa lang`: Fault-injected Rust unwrap + clean Go scaffold.
+    #[cfg(feature = "lang")]
+    {
+        let bad_rust = base.join("bad_rust");
+        let setup_res = fs::create_dir_all(bad_rust.join("src"))
+            .and_then(|()| {
+                fs::write(
+                    bad_rust.join("Cargo.toml"),
+                    "[package]\nname = \"bad\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+                )
+            })
+            .and_then(|()| {
+                fs::write(
+                    bad_rust.join("src/lib.rs"),
+                    "pub fn boom() -> i32 { Some(1).unwrap() }\n",
+                )
+            });
+        if let Err(err) = setup_res {
+            checks.push(CheckResult::fail(
+                "selftest_rust_unwrap_caught",
+                err.to_string(),
+                Vec::new(),
+            ));
+        } else {
+            let res =
+                aa_lang::audit::run_audit(&bad_rust, Some(aa_lang::Lang::Rust), Strictness::Normal);
+            if res.exit_code == 1 {
+                checks.push(CheckResult::pass("selftest_rust_unwrap_caught"));
+            } else {
+                checks.push(CheckResult::fail(
+                    "selftest_rust_unwrap_caught",
+                    format!("expected exit_code 1, got {}", res.exit_code),
+                    Vec::new(),
+                ));
+            }
+        }
+
+        let go_new = aa_lang::init::run_new(
+            &base,
+            aa_lang::ProjectKind::Cli,
+            "demo_go",
+            aa_lang::Lang::Go,
+        );
+        let go_audit = aa_lang::audit::run_audit(
+            &base.join("demo_go"),
+            Some(aa_lang::Lang::Go),
+            Strictness::Normal,
+        );
+        if go_new.exit_code == 0 && go_audit.exit_code == 0 {
+            checks.push(CheckResult::pass("selftest_go_scaffold_clean"));
+        } else {
+            checks.push(CheckResult::fail(
+                "selftest_go_scaffold_clean",
+                format!("new={}, audit={}", go_new.exit_code, go_audit.exit_code),
+                Vec::new(),
+            ));
+        }
+    }
+
+    // 2. `aa port`: Fault-injected Rust + Go differential porting checks.
+    #[cfg(feature = "port")]
+    {
+        let port_res = aa_port::record_gate::run_port_selftest(strictness);
+        checks.extend(port_res.checks);
+    }
+
+    // 3. `aa re`: ELF binary inspection on current `aa` executable + ASAR IPC + expose-gate.
+    #[cfg(feature = "re")]
+    {
+        if let Ok(exe) = std::env::current_exe() {
+            let elf_res = aa_re::run_inspect(&exe, Strictness::Normal);
+            if elf_res.exit_code == 0
+                && !elf_res.limitations.is_empty()
+                && !elf_res.evidence.is_empty()
+            {
+                checks.push(CheckResult::pass("selftest_re_elf_inspect"));
+            } else {
+                checks.push(CheckResult::fail(
+                    "selftest_re_elf_inspect",
+                    format!(
+                        "inspect exit={} evidence={}",
+                        elf_res.exit_code,
+                        elf_res.evidence.len()
+                    ),
+                    Vec::new(),
+                ));
+            }
+        }
+
+        let asar_path = base.join("sample.asar");
+        let asar_bytes = aa_re::asar::build_asar_bytes(&[(
+            "main.js",
+            b"ipcMain.handle('demo:ping', () => 'pong');\nipcRenderer.invoke('demo:ping');\n",
+        )]);
+        if fs::write(&asar_path, asar_bytes).is_ok() {
+            let asar_res = aa_re::run_asar(
+                &asar_path,
+                aa_re::AsarExtractMode::None,
+                aa_re::IpcTraceMode::Enabled,
+                Strictness::Normal,
+            );
+            let found_ipc = asar_res
+                .evidence
+                .iter()
+                .any(|e| e.kind == "ipc_channel" && e.artifact == "demo:ping");
+            if asar_res.exit_code == 0 && found_ipc {
+                checks.push(CheckResult::pass("selftest_re_asar_ipc"));
+            } else {
+                checks.push(CheckResult::fail(
+                    "selftest_re_asar_ipc",
+                    "failed to trace demo:ping IPC channel in sample.asar",
+                    Vec::new(),
+                ));
+            }
+        }
+
+        let bad_dist = base.join("bad_dist");
+        let setup_res = fs::create_dir_all(&bad_dist)
+            .and_then(|()| fs::write(bad_dist.join("app.js.map"), "{\"version\":3}"));
+        if let Err(err) = setup_res {
+            checks.push(CheckResult::fail(
+                "selftest_re_sourcemap_caught",
+                err.to_string(),
+                Vec::new(),
+            ));
+        } else {
+            let res = aa_re::run_expose_gate(&bad_dist, Strictness::Normal);
+            if res.exit_code == 1 {
+                checks.push(CheckResult::pass("selftest_re_sourcemap_caught"));
+            } else {
+                checks.push(CheckResult::fail(
+                    "selftest_re_sourcemap_caught",
+                    format!("expected exit_code 1, got {}", res.exit_code),
+                    Vec::new(),
+                ));
+            }
+        }
+    }
+
+    // 4. `aa game`: Scaffold + AgentEnv deterministic rollout.
+    #[cfg(feature = "game")]
+    {
+        let res = aa_game::run_new(
+            &base,
+            "demo_game",
+            "supply-demand",
+            aa_game::GameTemplate::Simulation,
+            aa_game::GameStyle::Minimal,
+        );
+        let game_dir = base.join("demo_game");
+        let ok = res.exit_code == 0
+            && game_dir.join("index.html").is_file()
+            && game_dir.join("rules.json").is_file();
+        if ok {
+            checks.push(CheckResult::pass("selftest_game_scaffold"));
+        } else {
+            checks.push(CheckResult::fail(
+                "selftest_game_scaffold",
+                format!("game scaffold failed (exit_code={})", res.exit_code),
+                Vec::new(),
+            ));
+        }
+
+        let input = b"{\"cmd\":\"reset\"}\n{\"cmd\":\"step\",\"action\":\"advance\"}\n{\"cmd\":\"step\",\"action\":\"advance\"}\n{\"cmd\":\"step\",\"action\":\"advance\"}\n{\"cmd\":\"step\",\"action\":\"advance\"}\n{\"cmd\":\"step\",\"action\":\"advance\"}\n";
+        let mut out = Vec::new();
+        if aa_game::run_env_stdio(&game_dir, &input[..], &mut out).is_ok()
+            && String::from_utf8_lossy(&out).contains("\"won\":true")
+        {
+            checks.push(CheckResult::pass("selftest_game_agent_env"));
+        } else {
+            checks.push(CheckResult::fail(
+                "selftest_game_agent_env",
+                "AgentEnv rollout failed to reach won=true",
+                Vec::new(),
+            ));
+        }
+    }
+
+    if let Err(err) = fs::remove_dir_all(&base) {
+        checks.push(CheckResult::degraded(
+            "cleanup_scratch",
+            format!("failed to remove scratch dir {}: {err}", base.display()),
+        ));
+    }
+
+    EvidenceReceipt::finalize(
+        "aa.selftest",
+        started,
+        Some(TargetInfo {
+            path: base.display().to_string(),
+            target_lang: None,
+            content_blake3: None,
+        }),
+        checks,
+        Vec::new(),
+        Vec::new(),
+        strictness,
+    )
+}

@@ -1,0 +1,67 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 108px 192px;
+      font-family: "Outfit", sans-serif;
+    }
+    .hook-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .hook-kicker {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: #F59E0B;
+      text-transform: uppercase;
+    }
+    .hook-pain {
+      font-size: 56px;
+      font-weight: 600;
+      color: #94A3B8;
+      letter-spacing: -0.02em;
+    }
+    .hook-rule {
+      width: 180px;
+      height: 8px;
+      background: #D9532F;
+      transform-origin: left center;
+    }
+    .hook-hero {
+      font-size: 112px;
+      font-weight: 900;
+      line-height: 1.02;
+      color: #F8FAFC;
+      letter-spacing: -0.03em;
+    }
+    .hook-accent {
+      color: #D9532F;
+    }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1920" data-height="1080">
+    <div id="hook-stage" class="clip hook-wrap" data-start="0" data-duration="2.8" data-track-index="0">
+      <div id="hook-kicker" class="hook-kicker">6 SILOED TOOLS · 3 RUNTIMES · 920 MB OF FRICTION</div>
+      <div id="hook-pain" class="hook-pain">Stop letting AI agents skip gates and guess parity.</div>
+      <div id="hook-rule" class="hook-rule"></div>
+      <div id="hook-hero" class="hook-hero">
+        ONE <span class="hook-accent">2.4ms</span> PURE-RUST BINARY.
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#hook-kicker", { opacity: 1, y: 0 }, { opacity: 1, y: 0, duration: 0.25 }, 0);
+    tl.fromTo("#hook-pain", { opacity: 0.9, y: 12 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 0.05);
+    tl.fromTo("#hook-rule", { scaleX: 0.25 }, { scaleX: 1, duration: 0.4, ease: "power4.out" }, 0.15);
+    tl.fromTo("#hook-hero", { opacity: 1, y: 16 }, { opacity: 1, y: 0, duration: 0.45, ease: "power4.out" }, 0.1);
+    window.__timelines["hook"] = tl;
+  </script>
+</template>

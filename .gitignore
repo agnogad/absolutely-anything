@@ -1,5 +1,7 @@
 /target
 /.aa
+/promo/.hyperframes
+/promo/node_modules
 **/*.rs.bk
 *.swp
 .DS_Store

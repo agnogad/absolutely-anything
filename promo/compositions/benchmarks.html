@@ -1,0 +1,92 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 108px 160px;
+      font-family: "Outfit", sans-serif;
+    }
+    .bench-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+    .bench-title {
+      font-size: 68px;
+      font-weight: 900;
+      color: #F8FAFC;
+      letter-spacing: -0.03em;
+    }
+    .bench-title span {
+      color: #F59E0B;
+    }
+    .bench-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .bench-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .bench-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      color: #E2E8F0;
+    }
+    .bench-val {
+      color: #4ADE80;
+      font-weight: 700;
+    }
+    .bench-track {
+      width: 100%;
+      height: 28px;
+      background: #1B1F2A;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .bench-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #D9532F, #F59E0B);
+      transform-origin: left center;
+    }
+  </style>
+  <div id="root" data-composition-id="benchmarks" data-width="1920" data-height="1080">
+    <div id="bench-clip" class="clip bench-wrap" data-start="0" data-duration="3.0" data-track-index="0">
+      <div id="bench-title" class="bench-title">MEASURED <span>--RELEASE</span> SPEED.</div>
+      <div class="bench-rows">
+        <div class="bench-row">
+          <div class="bench-meta"><span>Cold CLI Startup (aa --help)</span><span class="bench-val">2.43 ms · 74x faster</span></div>
+          <div class="bench-track"><div id="bar-1" class="bench-fill" style="width: 96%"></div></div>
+        </div>
+        <div class="bench-row">
+          <div class="bench-meta"><span>Static Code Audit (40 files · 8.8k LOC)</span><span class="bench-val">7.18 ms · 400x faster</span></div>
+          <div class="bench-track"><div id="bar-2" class="bench-fill" style="width: 92%"></div></div>
+        </div>
+        <div class="bench-row">
+          <div class="bench-meta"><span>11 MiB ELF Inspect (goblin + BLAKE3)</span><span class="bench-val">33.81 ms · 32x faster</span></div>
+          <div class="bench-track"><div id="bar-3" class="bench-fill" style="width: 86%"></div></div>
+        </div>
+        <div class="bench-row">
+          <div class="bench-meta"><span>Single Binary Footprint (vs 920 MiB stack)</span><span class="bench-val">11.15 MiB · 82x smaller</span></div>
+          <div class="bench-track"><div id="bar-4" class="bench-fill" style="width: 98%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#bench-title", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.3, ease: "power3.out" }, 0.08);
+    tl.fromTo("#bar-1", { scaleX: 0 }, { scaleX: 1, duration: 0.55, ease: "power4.out" }, 0.35);
+    tl.fromTo("#bar-2", { scaleX: 0 }, { scaleX: 1, duration: 0.55, ease: "power4.out" }, 0.6);
+    tl.fromTo("#bar-3", { scaleX: 0 }, { scaleX: 1, duration: 0.55, ease: "power4.out" }, 0.85);
+    tl.fromTo("#bar-4", { scaleX: 0 }, { scaleX: 1, duration: 0.55, ease: "power4.out" }, 1.1);
+    window.__timelines["benchmarks"] = tl;
+  </script>
+</template>

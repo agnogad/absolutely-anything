@@ -25,11 +25,14 @@ use crate::cli::VideoCmd;
 use crate::cli::WebCmd;
 use crate::cli::{Cli, Commands, PipelineCmd};
 
-fn print_human(receipt: &EvidenceReceipt) {
-    println!(
+fn print_human(receipt: &EvidenceReceipt) -> io::Result<()> {
+    use std::io::Write;
+    let mut out = io::stdout().lock();
+    writeln!(
+        out,
         "[{}] status={:?} exit_code={} duration={}ms",
         receipt.tool, receipt.status, receipt.exit_code, receipt.duration_ms
-    );
+    )?;
     for check in &receipt.checks {
         let tag = match check.status {
             CheckStatus::Pass => "PASS",
@@ -37,19 +40,20 @@ fn print_human(receipt: &EvidenceReceipt) {
             CheckStatus::Degraded => "DEGRADED",
         };
         match &check.reason {
-            Some(reason) => println!("  [{tag}] {}: {reason}", check.name),
-            None => println!("  [{tag}] {}", check.name),
+            Some(reason) => writeln!(out, "  [{tag}] {}: {reason}", check.name)?,
+            None => writeln!(out, "  [{tag}] {}", check.name)?,
         }
         for finding in &check.findings {
-            println!("    - {finding}");
+            writeln!(out, "    - {finding}")?;
         }
     }
     if !receipt.limitations.is_empty() {
-        println!("Limitations:");
+        writeln!(out, "Limitations:")?;
         for lim in &receipt.limitations {
-            println!("  * {lim}");
+            writeln!(out, "  * {lim}")?;
         }
     }
+    Ok(())
 }
 
 fn main() -> ProcessExitCode {
@@ -430,15 +434,26 @@ fn main() -> ProcessExitCode {
     }
 
     if cli.json {
+        use std::io::Write;
         match receipt.to_json_pretty() {
-            Ok(json_out) => println!("{json_out}"),
+            Ok(json_out) => {
+                if let Err(err) = writeln!(io::stdout().lock(), "{json_out}")
+                    && err.kind() != io::ErrorKind::BrokenPipe
+                {
+                    eprintln!("failed to write stdout: {err}");
+                    return ProcessExitCode::from(1);
+                }
+            }
             Err(err) => {
                 eprintln!("failed to serialize receipt: {err}");
                 return ProcessExitCode::from(1);
             }
         }
-    } else {
-        print_human(&receipt);
+    } else if let Err(err) = print_human(&receipt)
+        && err.kind() != io::ErrorKind::BrokenPipe
+    {
+        eprintln!("failed to write stdout: {err}");
+        return ProcessExitCode::from(1);
     }
 
     ProcessExitCode::from(receipt.exit_code)

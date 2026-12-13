@@ -216,6 +216,14 @@ pub(crate) fn scan_go_tree(cwd: &Path) -> Vec<String> {
         let Ok(content) = fs::read_to_string(&file) else {
             continue;
         };
+        // Skip `go generate` / `stringer` / protobuf generated Go files.
+        let is_generated = content
+            .lines()
+            .take(6)
+            .any(|l| l.contains("Code generated") && l.contains("DO NOT EDIT"));
+        if is_generated {
+            continue;
+        }
         let rel = file
             .strip_prefix(cwd)
             .unwrap_or(&file)
@@ -225,8 +233,12 @@ pub(crate) fn scan_go_tree(cwd: &Path) -> Vec<String> {
         for (idx, raw_line) in content.lines().enumerate() {
             let code = code_only(raw_line);
             let line_no = idx + 1;
+            let trimmed = code.trim_start();
 
-            if code.trim_start().starts_with("_ = ") && !raw_line.contains("//") {
+            if trimmed.starts_with("_ = ")
+                && !raw_line.contains("//")
+                && !trimmed.starts_with("_ = x[")
+            {
                 findings.push(format!("{rel}:{line_no} GO_BLANK_ERR: avoid discarding error with `_ = ...` (or add explanatory `// ...` comment)"));
             }
             if code.contains("panic(") {

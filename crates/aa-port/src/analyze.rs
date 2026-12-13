@@ -78,6 +78,10 @@ fn is_test_filename(name: &str) -> bool {
         || name.contains(".test.")
         || name.contains(".spec.")
         || name.starts_with("test_")
+        || name.ends_with(".min.js")
+        || name.ends_with(".min.mjs")
+        || name.ends_with(".bundle.js")
+        || name.ends_with(".d.ts")
 }
 
 fn analyze_file(
@@ -205,6 +209,12 @@ pub fn run_analyze(
 
     let mut candidates = Vec::new();
     for (file, profile) in &files {
+        let Ok(meta) = fs::metadata(file) else {
+            continue;
+        };
+        if meta.len() > 512 * 1024 {
+            continue;
+        }
         let Ok(content) = fs::read_to_string(file) else {
             continue;
         };

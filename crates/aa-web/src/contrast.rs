@@ -1,7 +1,25 @@
-/// Parse a 6-digit `#RRGGBB` or 3-digit `#RGB` hex color into `(r, g, b)`.
+/// Parse `#RRGGBB`, `#RGB`, or `rgb(r, g, b)` / `rgba(r, g, b, a)` CSS colors into `(r, g, b)`.
 #[must_use]
 pub fn parse_hex_rgb(raw: &str) -> Option<(u8, u8, u8)> {
-    let hex = raw.trim().strip_prefix('#')?;
+    let trimmed = raw.trim();
+    if let Some(inner) = trimmed
+        .strip_prefix("rgb(")
+        .or_else(|| trimmed.strip_prefix("rgba("))
+        .and_then(|s| s.strip_suffix(')'))
+    {
+        let parts: Vec<&str> = inner
+            .split(|c: char| c == ',' || c == '/' || c.is_whitespace())
+            .filter(|p| !p.is_empty())
+            .collect();
+        if parts.len() >= 3 {
+            let r = parts[0].parse::<u8>().ok()?;
+            let g = parts[1].parse::<u8>().ok()?;
+            let b = parts[2].parse::<u8>().ok()?;
+            return Some((r, g, b));
+        }
+        return None;
+    }
+    let hex = trimmed.strip_prefix('#')?;
     if hex.len() == 6 {
         let r = u8::from_str_radix(&hex[0..2], 16).ok()?;
         let g = u8::from_str_radix(&hex[2..4], 16).ok()?;

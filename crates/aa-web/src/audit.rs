@@ -18,11 +18,23 @@ fn collect_web_files(root: &Path, out: &mut Vec<PathBuf>) {
     for entry in entries.flatten() {
         let p = entry.path();
         let name = entry.file_name();
+        let name_str = name.to_string_lossy();
         if p.is_dir() {
-            if matches!(
-                name.to_string_lossy().as_ref(),
-                ".git" | "target" | "node_modules" | ".aa" | "dist"
-            ) {
+            if name_str.starts_with('.')
+                || matches!(
+                    name_str.as_ref(),
+                    "target"
+                        | "node_modules"
+                        | "dist"
+                        | "build"
+                        | "tests"
+                        | "test"
+                        | "__tests__"
+                        | "__goldens__"
+                        | "fixtures"
+                        | "testdata"
+                )
+            {
                 continue;
             }
             collect_web_files(&p, out);

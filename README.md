@@ -1,8 +1,6 @@
 <p align="center">
-  <img src="docs/logo.jpg" alt="absolutely-anything" width="220">
+  <img src="docs/logo.png" alt="absolutely-anything" width="520">
 </p>
-
-<h1 align="center">absolutely-anything (<code>aa</code>)</h1>
 
 <p align="center">
   <strong>One deterministic 2.4ms pure-Rust binary, unified MCP server (stdio + HTTP), and embedded agent skill harness.</strong><br>

@@ -115,11 +115,7 @@ pub fn run_pipeline(
                     .args
                     .get("lang")
                     .and_then(|v| v.as_str())
-                    .and_then(|s| match s {
-                        "rust" => Some(aa_lang::Lang::Rust),
-                        "go" => Some(aa_lang::Lang::Go),
-                        _ => None,
-                    });
+                    .and_then(aa_lang::Lang::from_name);
                 let step_strict = if step.args.get("strict").and_then(|v| v.as_bool()) == Some(true)
                 {
                     Strictness::Strict
@@ -550,6 +546,49 @@ pub fn dispatch_mcp_tool(
                 .ok_or_else(|| "missing required argument `head`".to_owned())?;
             Ok(aa_core::diff_receipts(Path::new(base), Path::new(head)))
         }
+        #[cfg(feature = "fast")]
+        "aa_fast_scan" => {
+            let cmd = args.get("cmd").and_then(Value::as_str);
+            let runs = args
+                .get("runs")
+                .and_then(Value::as_u64)
+                .and_then(|n| usize::try_from(n).ok())
+                .unwrap_or(5);
+            Ok(aa_fast::run_scan(&cwd, cmd, runs, strictness, timeout_secs))
+        }
+        #[cfg(feature = "fast")]
+        "aa_fast_verify" => {
+            let baseline = args
+                .get("baseline")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "missing required argument `baseline`".to_owned())?;
+            let candidate = args
+                .get("candidate")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "missing required argument `candidate`".to_owned())?;
+            let runs = args
+                .get("runs")
+                .and_then(Value::as_u64)
+                .and_then(|n| usize::try_from(n).ok())
+                .unwrap_or(7);
+            Ok(aa_fast::run_verify(
+                &cwd,
+                baseline,
+                candidate,
+                runs,
+                strictness,
+                timeout_secs,
+            ))
+        }
+        #[cfg(feature = "fast")]
+        "aa_fast_plan" => {
+            let mode = match args.get("mode").and_then(Value::as_str) {
+                Some("native") => aa_fast::PlanMode::Native,
+                Some("port") => aa_fast::PlanMode::Port,
+                _ => aa_fast::PlanMode::Auto,
+            };
+            Ok(aa_fast::run_plan(&cwd, mode, strictness))
+        }
         "aa_selftest" => Ok(selftest::run_selftest(strictness)),
         other => Err(format!("unknown tool: {other}")),
     }
@@ -557,9 +596,7 @@ pub fn dispatch_mcp_tool(
 
 #[cfg(feature = "lang")]
 fn parse_lang_arg(args: &Value) -> Option<aa_lang::Lang> {
-    match args.get("lang").and_then(Value::as_str) {
-        Some("rust") => Some(aa_lang::Lang::Rust),
-        Some("go") => Some(aa_lang::Lang::Go),
-        _ => None,
-    }
+    args.get("lang")
+        .and_then(Value::as_str)
+        .and_then(aa_lang::Lang::from_name)
 }

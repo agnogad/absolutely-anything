@@ -10,6 +10,7 @@ members = [
     "crates/aa-game",
     "crates/aa-video",
     "crates/aa-web",
+    "crates/aa-fast",
     "crates/aa-cli",
 ]
 
@@ -30,6 +31,7 @@ aa-re = { path = "crates/aa-re" }
 aa-game = { path = "crates/aa-game" }
 aa-video = { path = "crates/aa-video" }
 aa-web = { path = "crates/aa-web" }
+aa-fast = { path = "crates/aa-fast" }
 
 axum = "0.8"
 base64 = "0.22"

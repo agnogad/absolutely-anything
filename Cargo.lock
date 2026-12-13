@@ -7,6 +7,7 @@ name = "aa-cli"
 version = "0.1.0"
 dependencies = [
  "aa-core",
+ "aa-fast",
  "aa-game",
  "aa-lang",
  "aa-mcp",
@@ -29,6 +30,16 @@ dependencies = [
  "serde_json",
  "thiserror",
  "toml",
+]
+
+[[package]]
+name = "aa-fast"
+version = "0.1.0"
+dependencies = [
+ "aa-core",
+ "aa-lang",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

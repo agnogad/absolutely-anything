@@ -5,6 +5,7 @@ use std::time::Instant;
 use aa_core::{CheckResult, EvidenceItem, EvidenceReceipt, Strictness, TargetInfo, hash_bytes};
 
 use crate::templates;
+use crate::templates_extra;
 use crate::{ApplyMode, Lang, ProjectKind, detect_lang};
 
 fn write_if_missing(
@@ -59,40 +60,28 @@ pub fn run_init(cwd: &Path, explicit_lang: Option<Lang>, mode: ApplyMode) -> Evi
     let mut checks = Vec::new();
     let mut evidence = Vec::new();
 
-    let files: Vec<(&str, &str)> = match lang {
-        Some(Lang::Rust) => vec![
-            ("clippy.toml", templates::RUST_CLIPPY_TOML),
-            ("deny.toml", templates::RUST_DENY_TOML),
-            ("justfile", templates::RUST_JUSTFILE),
-            (".github/workflows/ci.yml", templates::RUST_CI_YML),
-        ],
-        Some(Lang::Go) => vec![
-            (".golangci.yml", templates::GO_GOLANGCI_YML),
-            ("justfile", templates::GO_JUSTFILE),
-            (".github/workflows/ci.yml", templates::GO_CI_YML),
-        ],
-        None => {
-            checks.push(CheckResult::fail(
-                "detect_language",
-                "could not detect Rust or Go repo; pass --lang rust|go",
-                Vec::new(),
-            ));
-            return EvidenceReceipt::finalize(
-                "aa.lang.init",
-                started,
-                Some(TargetInfo {
-                    path: cwd.display().to_string(),
-                    target_lang: None,
-                    content_blake3: None,
-                }),
-                checks,
-                evidence,
-                Vec::new(),
-                Strictness::Normal,
-            );
-        }
+    let Some(detected) = lang else {
+        checks.push(CheckResult::fail(
+            "detect_language",
+            "could not detect project language; pass --lang <lang>",
+            Vec::new(),
+        ));
+        return EvidenceReceipt::finalize(
+            "aa.lang.init",
+            started,
+            Some(TargetInfo {
+                path: cwd.display().to_string(),
+                target_lang: None,
+                content_blake3: None,
+            }),
+            checks,
+            evidence,
+            Vec::new(),
+            Strictness::Normal,
+        );
     };
 
+    let files = templates_extra::init_files_for_lang(detected);
     let mut errors = Vec::new();
     for (rel, content) in files {
         if let Err(err) = write_if_missing(cwd, rel, content, mode, &mut evidence) {
@@ -115,7 +104,7 @@ pub fn run_init(cwd: &Path, explicit_lang: Option<Lang>, mode: ApplyMode) -> Evi
         started,
         Some(TargetInfo {
             path: cwd.display().to_string(),
-            target_lang: lang.map(|l| l.as_str().to_owned()),
+            target_lang: Some(detected.as_str().to_owned()),
             content_blake3: None,
         }),
         checks,
@@ -153,37 +142,28 @@ pub fn run_new(cwd: &Path, kind: ProjectKind, name: &str, lang: Lang) -> Evidenc
         );
     }
 
-    let mut files: Vec<(String, String)> = Vec::new();
+    let mut files: Vec<(String, String)> = templates_extra::init_files_for_lang(lang)
+        .into_iter()
+        .map(|(k, v)| (k.to_owned(), v.to_owned()))
+        .collect();
+
+    let pkg = name.replace('-', "_");
     match lang {
         Lang::Rust => {
             files.push((
                 "Cargo.toml".to_owned(),
                 templates::rust_cargo_toml(name, kind),
             ));
-            files.push((
-                "clippy.toml".to_owned(),
-                templates::RUST_CLIPPY_TOML.to_owned(),
-            ));
-            files.push(("deny.toml".to_owned(), templates::RUST_DENY_TOML.to_owned()));
-            files.push(("justfile".to_owned(), templates::RUST_JUSTFILE.to_owned()));
-            files.push((
-                ".github/workflows/ci.yml".to_owned(),
-                templates::RUST_CI_YML.to_owned(),
-            ));
             files.push((".gitignore".to_owned(), "/target\n".to_owned()));
             match kind {
-                ProjectKind::Lib => {
-                    files.push((
-                        "src/lib.rs".to_owned(),
-                        "#[must_use]\npub const fn add(a: i64, b: i64) -> i64 {\n    a + b\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn adds_numbers() {\n        assert_eq!(add(2, 3), 5);\n    }\n}\n".to_owned(),
-                    ));
-                }
-                ProjectKind::Cli | ProjectKind::Service => {
-                    files.push((
-                        "src/main.rs".to_owned(),
-                        format!("fn main() {{\n    println!(\"{name} ready\");\n}}\n"),
-                    ));
-                }
+                ProjectKind::Lib => files.push((
+                    "src/lib.rs".to_owned(),
+                    "#[must_use]\npub const fn add(a: i64, b: i64) -> i64 {\n    a + b\n}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn adds_numbers() {\n        assert_eq!(add(2, 3), 5);\n    }\n}\n".to_owned(),
+                )),
+                ProjectKind::Cli | ProjectKind::Service => files.push((
+                    "src/main.rs".to_owned(),
+                    format!("fn main() {{\n    println!(\"{name} ready\");\n}}\n"),
+                )),
                 ProjectKind::Workspace => {
                     files.push((
                         format!("crates/{name}/Cargo.toml"),
@@ -198,19 +178,9 @@ pub fn run_new(cwd: &Path, kind: ProjectKind, name: &str, lang: Lang) -> Evidenc
         }
         Lang::Go => {
             files.push(("go.mod".to_owned(), templates::go_mod(name)));
-            files.push((
-                ".golangci.yml".to_owned(),
-                templates::GO_GOLANGCI_YML.to_owned(),
-            ));
-            files.push(("justfile".to_owned(), templates::GO_JUSTFILE.to_owned()));
-            files.push((
-                ".github/workflows/ci.yml".to_owned(),
-                templates::GO_CI_YML.to_owned(),
-            ));
             files.push((".gitignore".to_owned(), "bin/\n".to_owned()));
             match kind {
                 ProjectKind::Lib => {
-                    let pkg = name.replace('-', "_");
                     files.push((
                         format!("{pkg}.go"),
                         format!("// Package {pkg} provides starter utilities.\npackage {pkg}\n\n// Add returns the sum of a and b.\nfunc Add(a, b int) int {{\n\treturn a + b\n}}\n"),
@@ -231,6 +201,109 @@ pub fn run_new(cwd: &Path, kind: ProjectKind, name: &str, lang: Lang) -> Evidenc
                     ));
                 }
             }
+        }
+        Lang::Python => {
+            files.push((
+                ".gitignore".to_owned(),
+                "__pycache__/\n.pytest_cache/\n.ruff_cache/\n".to_owned(),
+            ));
+            files.push((
+                format!("src/{pkg}/__init__.py"),
+                "def add(a: int, b: int) -> int:\n    return a + b\n".to_owned(),
+            ));
+            files.push((
+                format!("tests/test_{pkg}.py"),
+                format!("from src.{pkg} import add\n\ndef test_add() -> None:\n    assert add(2, 3) == 5\n"),
+            ));
+        }
+        Lang::TypeScript => {
+            files.push((
+                "package.json".to_owned(),
+                format!("{{\"name\":\"{name}\",\"version\":\"0.1.0\",\"type\":\"module\",\"scripts\":{{\"check\":\"tsc --noEmit\"}}}}\n"),
+            ));
+            files.push((
+                "src/index.ts".to_owned(),
+                "export function add(a: number, b: number): number {\n  return a + b;\n}\n"
+                    .to_owned(),
+            ));
+        }
+        Lang::JavaScript => {
+            files.push((
+                "package.json".to_owned(),
+                format!("{{\"name\":\"{name}\",\"version\":\"0.1.0\",\"type\":\"module\"}}\n"),
+            ));
+            files.push((
+                "src/index.js".to_owned(),
+                "export function add(a, b) {\n  return a + b;\n}\n".to_owned(),
+            ));
+        }
+        Lang::Cpp => {
+            files.push((
+                "CMakeLists.txt".to_owned(),
+                format!("cmake_minimum_required(VERSION 3.20)\nproject({pkg} CXX)\nset(CMAKE_CXX_STANDARD 20)\nadd_executable({pkg} src/main.cpp)\n"),
+            ));
+            files.push((
+                "src/main.cpp".to_owned(),
+                format!("#include <iostream>\nint main() {{\n    std::cout << \"{name} ready\\n\";\n    return 0;\n}}\n"),
+            ));
+        }
+        Lang::Zig => {
+            files.push((
+                "build.zig".to_owned(),
+                format!("const std = @import(\"std\");\npub fn build(b: *std.Build) void {{\n    const exe = b.addExecutable(.{{ .name = \"{name}\", .root_source_file = b.path(\"src/main.zig\"), .target = b.standardTargetOptions(.{{}}), .optimize = b.standardOptimizeOption(.{{}}) }});\n    b.installArtifact(exe);\n}}\n"),
+            ));
+            files.push((
+                "src/main.zig".to_owned(),
+                "const std = @import(\"std\");\npub fn add(a: i64, b: i64) i64 { return a + b; }\ntest \"add\" { try std.testing.expectEqual(@as(i64, 5), add(2, 3)); }\n".to_owned(),
+            ));
+        }
+        Lang::Java => {
+            files.push((
+                "pom.xml".to_owned(),
+                format!("<project><modelVersion>4.0.0</modelVersion><groupId>com.example</groupId><artifactId>{name}</artifactId><version>0.1.0</version></project>\n"),
+            ));
+            files.push((
+                "src/main/java/Main.java".to_owned(),
+                "public final class Main {\n  public static int add(int a, int b) { return a + b; }\n}\n".to_owned(),
+            ));
+        }
+        Lang::Kotlin => {
+            files.push((
+                "build.gradle.kts".to_owned(),
+                "plugins { kotlin(\"jvm\") version \"2.0.0\" }\n".to_owned(),
+            ));
+            files.push((
+                "src/main/kotlin/Main.kt".to_owned(),
+                "fun add(a: Int, b: Int): Int = a + b\n".to_owned(),
+            ));
+        }
+        Lang::CSharp => {
+            files.push((
+                format!("{name}.csproj"),
+                "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable></PropertyGroup></Project>\n".to_owned(),
+            ));
+            files.push((
+                "Program.cs".to_owned(),
+                "public static class App { public static int Add(int a, int b) => a + b; }\n"
+                    .to_owned(),
+            ));
+        }
+        Lang::Ruby => {
+            files.push((
+                "Gemfile".to_owned(),
+                "source 'https://rubygems.org'\n".to_owned(),
+            ));
+            files.push((
+                format!("lib/{pkg}.rb"),
+                "module App\n  def self.add(a, b)\n    a + b\n  end\nend\n".to_owned(),
+            ));
+        }
+        Lang::Php => {
+            files.push((
+                "composer.json".to_owned(),
+                format!("{{\"name\":\"example/{name}\",\"require\":{{\"php\":\">=8.2\"}}}}\n"),
+            ));
+            files.push(("src/App.php".to_owned(), "<?php\ndeclare(strict_types=1);\nfunction add(int $a, int $b): int { return $a + $b; }\n".to_owned()));
         }
     }
 

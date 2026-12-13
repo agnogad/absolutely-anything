@@ -113,6 +113,12 @@ pub enum Commands {
         #[command(subcommand)]
         action: WebCmd,
     },
+    /// Performance profiling, hotspot scanning, and noise-gated A/B speedup verification (fast-anything).
+    #[cfg(feature = "fast")]
+    Fast {
+        #[command(subcommand)]
+        action: FastCmd,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -324,6 +330,32 @@ pub enum WebCmd {
     },
 }
 
+#[cfg(feature = "fast")]
+#[derive(Debug, Subcommand)]
+pub enum FastCmd {
+    /// Profile a command baseline and scan workspace for loop/allocation hotspots.
+    Scan {
+        #[arg(long)]
+        cmd: Option<String>,
+        #[arg(long, default_value_t = 5)]
+        runs: usize,
+    },
+    /// Noise-controlled interleaved A/B benchmark with BLAKE3 output parity check.
+    Verify {
+        #[arg(long)]
+        baseline: String,
+        #[arg(long)]
+        candidate: String,
+        #[arg(long, default_value_t = 7)]
+        runs: usize,
+    },
+    /// Compare native in-language optimization vs porting hot paths with `aa port`.
+    Plan {
+        #[arg(long, value_enum, default_value_t = CliFastPlanMode::Auto)]
+        mode: CliFastPlanMode,
+    },
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum OutputFormat {
     Human,
@@ -382,6 +414,16 @@ impl From<CliDomain> for Domain {
 pub enum CliLang {
     Rust,
     Go,
+    Python,
+    Typescript,
+    Javascript,
+    Cpp,
+    Java,
+    Kotlin,
+    Csharp,
+    Zig,
+    Ruby,
+    Php,
 }
 
 #[cfg(feature = "lang")]
@@ -390,6 +432,35 @@ impl From<CliLang> for aa_lang::Lang {
         match value {
             CliLang::Rust => Self::Rust,
             CliLang::Go => Self::Go,
+            CliLang::Python => Self::Python,
+            CliLang::Typescript => Self::TypeScript,
+            CliLang::Javascript => Self::JavaScript,
+            CliLang::Cpp => Self::Cpp,
+            CliLang::Java => Self::Java,
+            CliLang::Kotlin => Self::Kotlin,
+            CliLang::Csharp => Self::CSharp,
+            CliLang::Zig => Self::Zig,
+            CliLang::Ruby => Self::Ruby,
+            CliLang::Php => Self::Php,
+        }
+    }
+}
+
+#[cfg(feature = "fast")]
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliFastPlanMode {
+    Auto,
+    Native,
+    Port,
+}
+
+#[cfg(feature = "fast")]
+impl From<CliFastPlanMode> for aa_fast::PlanMode {
+    fn from(value: CliFastPlanMode) -> Self {
+        match value {
+            CliFastPlanMode::Auto => Self::Auto,
+            CliFastPlanMode::Native => Self::Native,
+            CliFastPlanMode::Port => Self::Port,
         }
     }
 }

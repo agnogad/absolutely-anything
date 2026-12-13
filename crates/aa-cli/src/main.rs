@@ -11,6 +11,8 @@ use aa_core::{CheckResult, CheckStatus, EvidenceReceipt, Strictness};
 use aa_setup::SetupMode;
 use clap::Parser;
 
+#[cfg(feature = "fast")]
+use crate::cli::FastCmd;
 #[cfg(feature = "game")]
 use crate::cli::GameCmd;
 #[cfg(feature = "lang")]
@@ -424,6 +426,18 @@ fn main() -> ProcessExitCode {
             } => aa_web::run_new(&cwd, &name, template.into(), palette.into()),
             WebCmd::Audit { path } => aa_web::run_audit(&path, strictness),
             WebCmd::Tokens { path } => aa_web::run_tokens(&path, strictness),
+        },
+        #[cfg(feature = "fast")]
+        Commands::Fast { action } => match action {
+            FastCmd::Scan { cmd, runs } => {
+                aa_fast::run_scan(&cwd, cmd.as_deref(), runs, strictness, cli.timeout)
+            }
+            FastCmd::Verify {
+                baseline,
+                candidate,
+                runs,
+            } => aa_fast::run_verify(&cwd, &baseline, &candidate, runs, strictness, cli.timeout),
+            FastCmd::Plan { mode } => aa_fast::run_plan(&cwd, mode.into(), strictness),
         },
     };
 

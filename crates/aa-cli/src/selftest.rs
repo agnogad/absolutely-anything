@@ -105,6 +105,40 @@ pub fn run_selftest(strictness: Strictness) -> EvidenceReceipt {
                 Vec::new(),
             ));
         }
+
+        // Polyglot `aa lang` check: Python & Zig scaffolds clean, injected anti-patterns caught.
+        let py_new = aa_lang::init::run_new(
+            &base,
+            aa_lang::ProjectKind::Lib,
+            "demo_py",
+            aa_lang::Lang::Python,
+        );
+        let py_clean = aa_lang::audit::run_audit(
+            &base.join("demo_py"),
+            Some(aa_lang::Lang::Python),
+            Strictness::Normal,
+        );
+        let bad_py_written = fs::write(
+            base.join("demo_py/src/bad.py"),
+            "def f(x=[]):\n  try:\n    eval(x)\n  except:\n    pass\n",
+        );
+        let py_caught = bad_py_written.is_ok()
+            && aa_lang::audit::run_audit(
+                &base.join("demo_py"),
+                Some(aa_lang::Lang::Python),
+                Strictness::Normal,
+            )
+            .exit_code
+                == 1;
+        if py_new.exit_code == 0 && py_clean.exit_code == 0 && py_caught {
+            checks.push(CheckResult::pass("selftest_polyglot_python_audit"));
+        } else {
+            checks.push(CheckResult::fail(
+                "selftest_polyglot_python_audit",
+                "polyglot python scaffold/audit check failed",
+                Vec::new(),
+            ));
+        }
     }
 
     // 2. `aa port`: Fault-injected Rust + Go differential porting checks.
@@ -310,6 +344,29 @@ pub fn run_selftest(strictness: Strictness) -> EvidenceReceipt {
                     Vec::new(),
                 ));
             }
+        }
+    }
+
+    // 7. `aa fast`: Interleaved A/B verify accepts clear win and rejects output mismatch.
+    #[cfg(feature = "fast")]
+    {
+        let win = aa_fast::run_verify(
+            &base,
+            "sleep 0.03 && printf ok",
+            "printf ok",
+            5,
+            Strictness::Normal,
+            15,
+        );
+        let bad = aa_fast::run_verify(&base, "printf a", "printf b", 3, Strictness::Normal, 15);
+        if win.exit_code == 0 && bad.exit_code == 1 {
+            checks.push(CheckResult::pass("selftest_fast_ab_verify"));
+        } else {
+            checks.push(CheckResult::fail(
+                "selftest_fast_ab_verify",
+                format!("win={}, mismatch={}", win.exit_code, bad.exit_code),
+                Vec::new(),
+            ));
         }
     }
 

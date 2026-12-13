@@ -61,7 +61,7 @@ pub fn tool_definitions() -> Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "lang": { "type": "string", "enum": ["rust", "go"] },
+                        "lang": { "type": "string", "enum": ["rust", "go", "python", "typescript", "javascript", "cpp", "java", "kotlin", "csharp", "zig", "ruby", "php"] },
                         "cwd": { "type": "string" },
                         "strict": { "type": "boolean" }
                     }
@@ -73,7 +73,7 @@ pub fn tool_definitions() -> Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "lang": { "type": "string", "enum": ["rust", "go"] },
+                        "lang": { "type": "string", "enum": ["rust", "go", "python", "typescript", "javascript", "cpp", "java", "kotlin", "csharp", "zig", "ruby", "php"] },
                         "cwd": { "type": "string" },
                         "dry_run": { "type": "boolean" }
                     }
@@ -85,7 +85,7 @@ pub fn tool_definitions() -> Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "lang": { "type": "string", "enum": ["rust", "go"] },
+                        "lang": { "type": "string", "enum": ["rust", "go", "python", "typescript", "javascript", "cpp", "java", "kotlin", "csharp", "zig", "ruby", "php"] },
                         "cwd": { "type": "string" }
                     }
                 }
@@ -96,7 +96,7 @@ pub fn tool_definitions() -> Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "lang": { "type": "string", "enum": ["rust", "go"] },
+                        "lang": { "type": "string", "enum": ["rust", "go", "python", "typescript", "javascript", "cpp", "java", "kotlin", "csharp", "zig", "ruby", "php"] },
                         "cwd": { "type": "string" },
                         "dry_run": { "type": "boolean" }
                     }
@@ -108,7 +108,7 @@ pub fn tool_definitions() -> Value {
                 "inputSchema": {
                     "type": "object",
                     "properties": {
-                        "lang": { "type": "string", "enum": ["rust", "go"] },
+                        "lang": { "type": "string", "enum": ["rust", "go", "python", "typescript", "javascript", "cpp", "java", "kotlin", "csharp", "zig", "ruby", "php"] },
                         "cwd": { "type": "string" },
                         "strict": { "type": "boolean" }
                     }
@@ -304,6 +304,43 @@ pub fn tool_definitions() -> Value {
                         "head": { "type": "string" }
                     },
                     "required": ["base", "head"]
+                }
+            },
+            {
+                "name": "aa_fast_scan",
+                "description": "Profile a slow command baseline and statically scan workspace for hot-path performance anti-patterns.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "cmd": { "type": "string" },
+                        "runs": { "type": "integer" },
+                        "cwd": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "name": "aa_fast_verify",
+                "description": "Run interleaved A/B benchmark with BLAKE3 output parity and noise-gated WIN/INCONCLUSIVE/REGRESSION verdict.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "baseline": { "type": "string" },
+                        "candidate": { "type": "string" },
+                        "runs": { "type": "integer" },
+                        "cwd": { "type": "string" }
+                    },
+                    "required": ["baseline", "candidate"]
+                }
+            },
+            {
+                "name": "aa_fast_plan",
+                "description": "Compare native in-language optimization vs porting hot paths with available host compilers.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "mode": { "type": "string", "enum": ["auto", "native", "port"] },
+                        "cwd": { "type": "string" }
+                    }
                 }
             },
             {

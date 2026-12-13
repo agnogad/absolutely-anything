@@ -31,6 +31,14 @@ pub const EMBEDDED_SKILLS: &[(&str, &str)] = &[
         "web-design.md",
         include_str!("../../../skills/web-design.md"),
     ),
+    (
+        "fast-optimize.md",
+        include_str!("../../../skills/fast-optimize.md"),
+    ),
+    (
+        "lang-polyglot.md",
+        include_str!("../../../skills/lang-polyglot.md"),
+    ),
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

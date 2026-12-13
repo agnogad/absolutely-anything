@@ -108,7 +108,7 @@ fn e2e_mcp_stdio_lists_all_15_tools() {
     let lines: Vec<&str> = stdout.lines().collect();
     assert_eq!(lines.len(), 2);
     let tools_resp: Value = serde_json::from_str(lines[1]).unwrap();
-    assert_eq!(tools_resp["result"]["tools"].as_array().unwrap().len(), 23);
+    assert_eq!(tools_resp["result"]["tools"].as_array().unwrap().len(), 26);
 }
 
 #[test]

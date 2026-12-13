@@ -4,7 +4,7 @@
 
 <p align="center">
   <strong>One deterministic 2.4ms pure-Rust binary, unified MCP server (stdio + HTTP), and embedded agent skill harness.</strong><br>
-  Consolidates <code>ohmyrust</code>, <code>ohmygo</code>, <code>rust-anything</code>, <code>go-anything</code>, <code>REA</code>, <code>Game-Anything</code>, <code>sprite-stacking</code>, <code>Remotion</code>/<code>Hyperframes</code>, and <code>Astryx</code>/<code>Hallmark</code>/<code>Impeccable</code>/<code>UI-UX-Pro-Max</code> under one verifiable <code>EvidenceReceipt</code> contract.<br>
+  Consolidates <code>ohmyrust</code> (expanded to <strong>12 popular languages</strong>), <code>ohmygo</code>, <code>fast-anything</code>, <code>rust-anything</code>, <code>go-anything</code>, <code>REA</code>, <code>Game-Anything</code>, <code>sprite-stacking</code>, <code>Remotion</code>/<code>Hyperframes</code>, and <code>Astryx</code>/<code>Hallmark</code>/<code>Impeccable</code>/<code>UI-UX-Pro-Max</code> under one verifiable <code>EvidenceReceipt</code> contract.<br>
   <a href="#why-absolutely-anything"><strong>Why <code>aa</code>?</strong></a> ·
   <a href="#install"><strong>Install</strong></a> ·
   <a href="#real-world-examples"><strong>Examples</strong></a> ·
@@ -18,7 +18,8 @@
   <img src="https://img.shields.io/badge/pure-Rust-d9532f" alt="Pure Rust">
   <img src="https://img.shields.io/badge/startup-2.4ms-161614" alt="2.4ms startup">
   <img src="https://img.shields.io/badge/porting-22%2B%20languages%20(any→any)-d9532f" alt="22+ languages any-to-any">
-  <img src="https://img.shields.io/badge/MCP%20tools-23%20(stdio%20%2B%20HTTP)-161614" alt="23 MCP tools">
+  <img src="https://img.shields.io/badge/lang%20harness-12%20languages-d9532f" alt="12-language harness">
+  <img src="https://img.shields.io/badge/MCP%20tools-26%20(stdio%20%2B%20HTTP)-161614" alt="26 MCP tools">
   <img src="https://img.shields.io/badge/agents-6%20supported-d9532f" alt="6 coding agents">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-161614" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Made%20in-T%C3%BCrkiye%20%F0%9F%87%B9%F0%9F%87%B7-E30A17" alt="Made in Türkiye">
@@ -49,7 +50,8 @@ Previously, preventing these failures meant juggling **six separate tools and th
 
 | Domain | Upstream Heritage | Unified `aa` Commands | Pure Rust Engine |
 |---|---|---|---|
-| **Language Harness** | `ohmyrust` + `ohmygo` | `aa lang` (`doctor`, `init`, `new`, `audit`, `clean`, `gate`) | Zero-compile static scanner, wrapper conflict detector, degraded-aware gates |
+| **12-Language Harness** | `ohmyrust` + `ohmygo` → **12 languages** | `aa lang` (`doctor`, `init`, `new`, `audit`, `clean`, `gate`) | Auto-detect + 0–100 static audit + inline waivers + degraded gates for **Rust, Go, Python, TS, JS, C/C++, Java, Kotlin, C#, Zig, Ruby, PHP** |
+| **Performance Lab** | `fast-anything` | `aa fast` (`scan`, `verify`, `plan`) | Loop hotspot scanner, interleaved A/B benchmarking, BLAKE3 output parity, noise-gated `WIN`/`INCONCLUSIVE`/`REGRESSION` verdicts |
 | **Any-to-Any Porting** | `rust-anything` + `go-anything` + **Universal** | `aa port` (`langs`, `analyze`, `bridge`, `record`, `diff`, `gate`, `bench`, `front-door`, `selftest`) | `oxc_parser` + 22-language registry + custom `--to <any>` + BLAKE3 `known-diffs` + `axum` strangler-fig proxy |
 | **Reverse Engineering** | `REA` | `aa re` (`inspect`, `asar`, `decompile`, `expose-gate`, `env-build`) | `goblin` (ELF/PE/Mach-O), `zip` (APK), native `.asar` + `oxc` IPC tracer, HAR → `axum` mock server |
 | **Playable Browser Games** | `Game-Anything` + `sprite-stacking` | `aa game` (`new`, `serve`, `verify`, `env`) | 5 templates (`simulation`, `puzzle`, `card`, `strategy`, **2.5D `sprite-stack`**), `axum` server, pure-Rust CDP verifier |
@@ -251,7 +253,8 @@ Measured directly on this repository's `--release` binary (`x86_64` Linux, `rust
 ## Command Surface
 
 - **Core**: `aa setup`, `aa doctor`, `aa mcp --transport stdio|http [--port 8765]`, `aa pipeline run <file>`, `aa inspect [<receipt.json> | --diff <base> <head>]`, `aa selftest`
-- **Language (`aa lang`)**: `doctor`, `init`, `new <cli|lib|service|workspace>`, `audit`, `clean`, `gate`
+- **12-Language Harness (`aa lang`)**: `doctor`, `init`, `new <cli|lib|service|workspace> --lang <rust|go|python|typescript|javascript|cpp|java|kotlin|csharp|zig|ruby|php>`, `audit` (0–100 score + inline waivers), `clean`, `gate`
+- **Performance (`aa fast`)**: `scan [--cmd ...]`, `verify --baseline <cmd> --candidate <cmd>`, `plan [--mode auto|native|port]`
 - **Porting (`aa port`)**: `langs`, `analyze`, `bridge`, `record`, `diff`, `gate`, `bench`, `front-door`, `selftest`
 - **Reverse Engineering (`aa re`)**: `inspect`, `strings`, `asar`, `decompile`, `expose-gate`, `env-build`
 - **Games (`aa game`)**: `new` (`simulation|puzzle|card|strategy|sprite-stack`), `serve`, `verify`, `env`
@@ -260,7 +263,7 @@ Measured directly on this repository's `--release` binary (`x86_64` Linux, `rust
 
 Every command supports `--json`, `--format human|json|sarif` (SARIF 2.1.0 for GitHub Code Scanning), `--strict`, `--save-receipt`, `--cwd <path>`, and `--timeout <sec>`.
 
-### Unified MCP Server (23 Tools)
+### Unified MCP Server (26 Tools)
 
 Start over stdio (for Claude Code, Codex, Cursor, Gemini CLI) or Streamable HTTP (`/mcp`):
 
@@ -269,7 +272,7 @@ aa mcp --transport stdio
 aa mcp --transport http --port 8765
 ```
 
-Exposed tools: `aa_doctor`, `aa_setup`, `aa_selftest`, `aa_inspect_diff`, `aa_lang_doctor`, `aa_lang_init`, `aa_lang_audit`, `aa_lang_clean`, `aa_lang_gate`, `aa_port_langs`, `aa_port_analyze`, `aa_port_bridge`, `aa_port_diff`, `aa_port_gate`, `aa_re_inspect`, `aa_re_strings`, `aa_re_asar`, `aa_re_expose_gate`, `aa_game_verify`, `aa_video_verify`, `aa_web_new`, `aa_web_audit`, `aa_web_tokens`.
+Exposed tools: `aa_doctor`, `aa_setup`, `aa_selftest`, `aa_inspect_diff`, `aa_lang_doctor`, `aa_lang_init`, `aa_lang_audit`, `aa_lang_clean`, `aa_lang_gate`, `aa_fast_scan`, `aa_fast_verify`, `aa_fast_plan`, `aa_port_langs`, `aa_port_analyze`, `aa_port_bridge`, `aa_port_diff`, `aa_port_gate`, `aa_re_inspect`, `aa_re_strings`, `aa_re_asar`, `aa_re_expose_gate`, `aa_game_verify`, `aa_video_verify`, `aa_web_new`, `aa_web_audit`, `aa_web_tokens`.
 
 ---
 
@@ -299,16 +302,17 @@ absolutely-anything/
 ├── justfile               # Local fmt / lint / test / gate / selftest recipes
 ├── crates/
 │   ├── aa-core/           # EvidenceReceipt, BLAKE3, SandboxRunner, ProviderRegistry, Pipeline
-│   ├── aa-lang/           # Rust (ohmyrust) + Go (ohmygo) harnesses
-│   ├── aa-port/           # 22+ language registry, any-to-any bridge, diff/fuzz gate, Axum proxy
-│   ├── aa-re/             # goblin ELF/PE/Mach-O, ASAR + oxc IPC, decompile, expose-gate, HAR mock
+│   ├── aa-lang/           # 12-language ohmyrust-grade harness (Rust, Go, Python, TS, JS, C++, Java, Kotlin, C#, Zig, Ruby, PHP)
+│   ├── aa-fast/           # fast-anything engine: loop hotspot scanner, interleaved A/B verify, native-vs-port planner
+│   ├── aa-port/           # 23+ language registry, any-to-any bridge, diff/fuzz gate, Axum proxy
+│   ├── aa-re/             # goblin ELF/PE/Mach-O, ASAR + oxc IPC, strings, decompile, expose-gate, HAR mock
 │   ├── aa-game/           # 5 game templates (incl. 2.5D sprite-stack), Axum serve, Rust CDP, AgentEnv
-│   ├── aa-video/          # Programmatic video studio (composition.json, __AA_VIDEO__, preview, render)
-│   ├── aa-web/            # Anti-slop UI/UX gate, WCAG 2.2 luminance contrast calculator, bespoke templates
-│   ├── aa-mcp/            # Native JSON-RPC 2.0 MCP server (21 tools, stdio + Streamable HTTP)
-│   ├── aa-setup/          # 6-agent config detector, backup, MCP registration & 8 embedded skills
-│   └── aa-cli/            # `aa` binary, feature gates, 18-check selftest & E2E CLI integration tests
-└── skills/                # Embedded agent skill markdowns (SKILL.md + 7 domain guides)
+│   ├── aa-video/          # Programmatic video studio (composition.json, __AA_VIDEO__, preview, CDP+ffmpeg render)
+│   ├── aa-web/            # Anti-slop UI/UX gate, WCAG 2.2 luminance contrast (hex + rgb), bespoke templates
+│   ├── aa-mcp/            # Native JSON-RPC 2.0 MCP server (26 tools, stdio + Streamable HTTP)
+│   ├── aa-setup/          # 6-agent config detector, backup, MCP registration & 10 embedded skills
+│   └── aa-cli/            # `aa` binary, SARIF 2.1.0, 20-check selftest & E2E CLI integration tests
+└── skills/                # Embedded agent skill markdowns (SKILL.md + 9 domain guides)
 ```
 
 ---

@@ -168,3 +168,95 @@ fn e2e_any_to_any_port_langs_and_custom_bridge() {
 
     let _ = fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn e2e_video_web_and_cross_domain_pipeline() {
+    let dir = std::env::temp_dir().join(format!("aa-e2e-6domain-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+
+    let vid = Command::new(aa_bin())
+        .args([
+            "video",
+            "new",
+            "launch",
+            "--title",
+            "Ship Faster",
+            "--fps",
+            "30",
+            "--duration",
+            "2",
+            "--json",
+            "--cwd",
+        ])
+        .arg(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(vid.status.code(), Some(0));
+
+    let web = Command::new(aa_bin())
+        .args([
+            "web",
+            "new",
+            "site",
+            "--template",
+            "landing",
+            "--palette",
+            "editorial",
+            "--json",
+            "--cwd",
+        ])
+        .arg(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(web.status.code(), Some(0));
+
+    let pipe_path = dir.join("pipeline.toml");
+    fs::write(
+        &pipe_path,
+        r#"
+[pipeline]
+name = "studio-gate"
+
+[[steps]]
+id = "verify_video"
+command = "video.verify"
+args = { dir = "launch" }
+
+[[steps]]
+id = "audit_web"
+command = "web.audit"
+args = { path = "site" }
+
+[[steps]]
+id = "check_tokens"
+command = "web.tokens"
+args = { path = "site" }
+"#,
+    )
+    .unwrap();
+
+    let pipe = Command::new(aa_bin())
+        .args(["pipeline", "run"])
+        .arg(&pipe_path)
+        .args(["--json", "--cwd"])
+        .arg(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(pipe.status.code(), Some(0));
+
+    // Inject emoji-in-heading slop and verify `aa web audit` rejects with exit 1.
+    fs::write(
+        dir.join("site/index.html"),
+        "<!doctype html><html lang=\"en\"><head><meta name=\"viewport\" content=\"width=device-width\"></head><body><h1>🚀 Launch</h1><button></button></body></html>",
+    )
+    .unwrap();
+    let bad_web = Command::new(aa_bin())
+        .args(["web", "audit", "--json"])
+        .arg(dir.join("site"))
+        .output()
+        .unwrap();
+    assert_eq!(bad_web.status.code(), Some(1));
+
+    let _ = fs::remove_dir_all(&dir);
+}

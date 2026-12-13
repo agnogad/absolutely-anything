@@ -115,9 +115,12 @@ dependencies = [
  "aa-core",
  "aa-game",
  "axum",
+ "base64 0.22.1",
+ "futures-util",
  "serde",
  "serde_json",
  "tokio",
+ "tokio-tungstenite",
 ]
 
 [[package]]

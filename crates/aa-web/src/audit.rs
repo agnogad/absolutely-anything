@@ -93,6 +93,23 @@ pub fn run_audit(target: &Path, strictness: Strictness) -> EvidenceReceipt {
                     "{rel}:{line_no} A11Y_IMG_NO_ALT: <img> missing alt attribute"
                 ));
             }
+            if l.contains("<button></button>")
+                || (l.contains("<button") && l.contains("></button>") && !l.contains("aria-label="))
+            {
+                a11y_findings.push(format!(
+                    "{rel}:{line_no} A11Y_EMPTY_BUTTON: <button> has no text or aria-label"
+                ));
+            }
+            if (l.contains("<h1") || l.contains("<h2") || l.contains("<button"))
+                && (line.contains('🚀')
+                    || line.contains('✨')
+                    || line.contains('🔥')
+                    || line.contains('⚡'))
+            {
+                slop_findings.push(format!(
+                    "{rel}:{line_no} AI_SLOP_EMOJI_ICON: avoid emoji-as-UI-icon inside headings/buttons"
+                ));
+            }
             if (l.contains("outline: none")
                 || l.contains("outline:none")
                 || l.contains("outline: 0"))

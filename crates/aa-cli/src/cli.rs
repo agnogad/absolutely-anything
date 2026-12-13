@@ -1,0 +1,510 @@
+use std::path::PathBuf;
+
+use aa_core::Domain;
+use aa_setup::AgentTarget;
+use clap::{Parser, Subcommand, ValueEnum};
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "aa",
+    version,
+    about = "Unified deterministic Rust harness for lang, port, re, game, video, and web workflows."
+)]
+pub struct Cli {
+    /// Emit machine-readable EvidenceReceipt JSON to stdout.
+    #[arg(long, global = true)]
+    pub json: bool,
+
+    /// Fail with exit code 3 if any optional check is degraded.
+    #[arg(long, global = true)]
+    pub strict: bool,
+
+    /// Working directory override.
+    #[arg(long, global = true)]
+    pub cwd: Option<PathBuf>,
+
+    /// Command timeout in seconds.
+    #[arg(long, global = true, default_value_t = 120)]
+    pub timeout: u64,
+
+    #[command(subcommand)]
+    pub command: Commands,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum Commands {
+    /// Detect coding agents, register MCP server, and install embedded skills.
+    Setup {
+        #[arg(long, value_enum, default_value_t = CliAgent::All)]
+        agent: CliAgent,
+        #[arg(long)]
+        dry_run: bool,
+    },
+    /// Inspect host toolchains and environment readiness across domains.
+    Doctor {
+        #[arg(long, value_enum, default_value_t = CliDomain::All)]
+        domain: CliDomain,
+    },
+    /// Start the unified JSON-RPC 2.0 MCP server (stdio or HTTP).
+    Mcp {
+        #[arg(long, default_value = "stdio")]
+        transport: String,
+        #[arg(long, default_value_t = 8765)]
+        port: u16,
+    },
+    /// Execute a declarative multi-domain TOML pipeline.
+    Pipeline {
+        #[command(subcommand)]
+        action: PipelineCmd,
+    },
+    /// Run fault-injected selftest proving aa gates catch defects across all engines.
+    Selftest,
+    /// Language harnesses (ohmyrust + ohmygo).
+    #[cfg(feature = "lang")]
+    Lang {
+        #[arg(long, value_enum, global = true)]
+        lang: Option<CliLang>,
+        #[command(subcommand)]
+        action: LangCmd,
+    },
+    /// Differential porting engine (any language -> any language).
+    #[cfg(feature = "port")]
+    Port {
+        #[command(subcommand)]
+        action: PortCmd,
+    },
+    /// Evidence-backed static reverse engineering (REA).
+    #[cfg(feature = "re")]
+    Re {
+        #[command(subcommand)]
+        action: ReCmd,
+    },
+    /// Playable browser game scaffolding and verification (Game-Anything + Sprite-Stacking).
+    #[cfg(feature = "game")]
+    Game {
+        #[command(subcommand)]
+        action: GameCmd,
+    },
+    /// Programmatic video composition, preview, and frame-driven rendering (Remotion + Hyperframes).
+    #[cfg(feature = "video")]
+    Video {
+        #[command(subcommand)]
+        action: VideoCmd,
+    },
+    /// Intentional web design scaffolding, WCAG 2.2 tokens, and anti-slop UI/UX auditing.
+    #[cfg(feature = "web")]
+    Web {
+        #[command(subcommand)]
+        action: WebCmd,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum PipelineCmd {
+    Run { file: PathBuf },
+}
+
+#[cfg(feature = "lang")]
+#[derive(Debug, Subcommand)]
+pub enum LangCmd {
+    Doctor,
+    Init {
+        #[arg(long)]
+        dry_run: bool,
+    },
+    New {
+        #[arg(value_enum)]
+        kind: CliProjectKind,
+        name: String,
+    },
+    Audit,
+    Clean {
+        #[arg(long)]
+        dry_run: bool,
+    },
+    Gate,
+}
+
+#[cfg(feature = "port")]
+#[derive(Debug, Subcommand)]
+pub enum PortCmd {
+    /// List all 22+ built-in languages and detect available host runtimes/compilers.
+    Langs,
+    /// Rank porting candidates across any supported programming language.
+    Analyze {
+        path: PathBuf,
+        #[arg(long)]
+        from: Option<String>,
+    },
+    /// Scaffold a JSON-over-stdio bridge from ANY source language to ANY target language.
+    Bridge {
+        unit: String,
+        #[arg(long)]
+        from: Option<String>,
+        #[arg(long)]
+        to: String,
+        #[arg(long)]
+        source_cmd: Option<String>,
+        #[arg(long)]
+        target_cmd: Option<String>,
+    },
+    Record {
+        unit: String,
+        #[arg(long)]
+        inputs: PathBuf,
+        #[arg(long)]
+        pin_clock: Option<String>,
+        #[arg(long)]
+        source_cmd: Option<String>,
+    },
+    Diff {
+        unit: String,
+    },
+    Gate {
+        unit: String,
+        #[arg(long, default_value_t = 50)]
+        fuzz: usize,
+        #[arg(long)]
+        accept_known_diffs: Option<String>,
+    },
+    Bench {
+        unit: String,
+        #[arg(long, default_value_t = 10)]
+        iters: usize,
+    },
+    FrontDoor {
+        #[arg(long, default_value = "127.0.0.1:8088")]
+        listen: String,
+        #[arg(long)]
+        upstream: String,
+        #[arg(long)]
+        port: String,
+        #[arg(long)]
+        routes: PathBuf,
+        #[arg(long)]
+        shadow: bool,
+    },
+    Selftest,
+}
+
+#[cfg(feature = "re")]
+#[derive(Debug, Subcommand)]
+pub enum ReCmd {
+    Inspect {
+        target: PathBuf,
+    },
+    Asar {
+        archive: PathBuf,
+        #[arg(long)]
+        extract: Option<PathBuf>,
+        #[arg(long)]
+        trace_ipc: bool,
+    },
+    Decompile {
+        binary: PathBuf,
+        #[arg(long)]
+        symbol: String,
+        #[arg(long, value_enum, default_value_t = CliDecompileProvider::Auto)]
+        provider: CliDecompileProvider,
+    },
+    ExposeGate {
+        path: PathBuf,
+    },
+    EnvBuild {
+        har: PathBuf,
+        #[arg(long, default_value_t = 8080)]
+        port: u16,
+        #[arg(long)]
+        serve: bool,
+    },
+}
+
+#[cfg(feature = "game")]
+#[derive(Debug, Subcommand)]
+pub enum GameCmd {
+    New {
+        name: String,
+        #[arg(long)]
+        topic: String,
+        #[arg(long, value_enum, default_value_t = CliGameTemplate::Simulation)]
+        template: CliGameTemplate,
+        #[arg(long, value_enum, default_value_t = CliGameStyle::Minimal)]
+        style: CliGameStyle,
+    },
+    Serve {
+        dir: PathBuf,
+        #[arg(long, default_value_t = 4173)]
+        port: u16,
+    },
+    Verify {
+        dir: PathBuf,
+        #[arg(long)]
+        details: bool,
+        #[arg(long)]
+        screenshots: Option<PathBuf>,
+    },
+    Env {
+        dir: PathBuf,
+    },
+}
+
+#[cfg(feature = "video")]
+#[derive(Debug, Subcommand)]
+pub enum VideoCmd {
+    New {
+        name: String,
+        #[arg(long)]
+        title: String,
+        #[arg(long, value_enum, default_value_t = CliVideoTemplate::Promo)]
+        template: CliVideoTemplate,
+        #[arg(long, default_value_t = 1920)]
+        width: u32,
+        #[arg(long, default_value_t = 1080)]
+        height: u32,
+        #[arg(long, default_value_t = 30)]
+        fps: u32,
+        #[arg(long, default_value_t = 6)]
+        duration: u32,
+    },
+    Preview {
+        dir: PathBuf,
+        #[arg(long, default_value_t = 4174)]
+        port: u16,
+    },
+    Verify {
+        dir: PathBuf,
+    },
+    Render {
+        dir: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+}
+
+#[cfg(feature = "web")]
+#[derive(Debug, Subcommand)]
+pub enum WebCmd {
+    New {
+        name: String,
+        #[arg(long, value_enum, default_value_t = CliWebTemplate::Landing)]
+        template: CliWebTemplate,
+        #[arg(long, value_enum, default_value_t = CliWebPalette::Obsidian)]
+        palette: CliWebPalette,
+    },
+    Audit {
+        path: PathBuf,
+    },
+    Tokens {
+        path: PathBuf,
+    },
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliAgent {
+    All,
+    Claude,
+    Codex,
+    Cursor,
+    Gemini,
+    Opencode,
+    Pi,
+}
+
+impl From<CliAgent> for AgentTarget {
+    fn from(value: CliAgent) -> Self {
+        match value {
+            CliAgent::All => Self::All,
+            CliAgent::Claude => Self::Claude,
+            CliAgent::Codex => Self::Codex,
+            CliAgent::Cursor => Self::Cursor,
+            CliAgent::Gemini => Self::Gemini,
+            CliAgent::Opencode => Self::Opencode,
+            CliAgent::Pi => Self::Pi,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliDomain {
+    All,
+    Lang,
+    Port,
+    Re,
+    Game,
+}
+
+impl From<CliDomain> for Domain {
+    fn from(value: CliDomain) -> Self {
+        match value {
+            CliDomain::All => Self::All,
+            CliDomain::Lang => Self::Lang,
+            CliDomain::Port => Self::Port,
+            CliDomain::Re => Self::Re,
+            CliDomain::Game => Self::Game,
+        }
+    }
+}
+
+#[cfg(feature = "lang")]
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliLang {
+    Rust,
+    Go,
+}
+
+#[cfg(feature = "lang")]
+impl From<CliLang> for aa_lang::Lang {
+    fn from(value: CliLang) -> Self {
+        match value {
+            CliLang::Rust => Self::Rust,
+            CliLang::Go => Self::Go,
+        }
+    }
+}
+
+#[cfg(feature = "lang")]
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliProjectKind {
+    Cli,
+    Lib,
+    Service,
+    Workspace,
+}
+
+#[cfg(feature = "lang")]
+impl From<CliProjectKind> for aa_lang::ProjectKind {
+    fn from(value: CliProjectKind) -> Self {
+        match value {
+            CliProjectKind::Cli => Self::Cli,
+            CliProjectKind::Lib => Self::Lib,
+            CliProjectKind::Service => Self::Service,
+            CliProjectKind::Workspace => Self::Workspace,
+        }
+    }
+}
+
+#[cfg(feature = "re")]
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliDecompileProvider {
+    Auto,
+    Objdump,
+    Rizin,
+    Ghidra,
+    Jadx,
+}
+
+#[cfg(feature = "re")]
+impl From<CliDecompileProvider> for aa_re::DecompileProvider {
+    fn from(value: CliDecompileProvider) -> Self {
+        match value {
+            CliDecompileProvider::Auto => Self::Auto,
+            CliDecompileProvider::Objdump => Self::Objdump,
+            CliDecompileProvider::Rizin => Self::Rizin,
+            CliDecompileProvider::Ghidra => Self::Ghidra,
+            CliDecompileProvider::Jadx => Self::Jadx,
+        }
+    }
+}
+
+#[cfg(feature = "game")]
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliGameTemplate {
+    Simulation,
+    Puzzle,
+    Card,
+    Strategy,
+    SpriteStack,
+}
+
+#[cfg(feature = "game")]
+impl From<CliGameTemplate> for aa_game::GameTemplate {
+    fn from(value: CliGameTemplate) -> Self {
+        match value {
+            CliGameTemplate::Simulation => Self::Simulation,
+            CliGameTemplate::Puzzle => Self::Puzzle,
+            CliGameTemplate::Card => Self::Card,
+            CliGameTemplate::Strategy => Self::Strategy,
+            CliGameTemplate::SpriteStack => Self::SpriteStack,
+        }
+    }
+}
+
+#[cfg(feature = "game")]
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliGameStyle {
+    Minimal,
+    Comic,
+    Pixel,
+}
+
+#[cfg(feature = "game")]
+impl From<CliGameStyle> for aa_game::GameStyle {
+    fn from(value: CliGameStyle) -> Self {
+        match value {
+            CliGameStyle::Minimal => Self::Minimal,
+            CliGameStyle::Comic => Self::Comic,
+            CliGameStyle::Pixel => Self::Pixel,
+        }
+    }
+}
+
+#[cfg(feature = "video")]
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliVideoTemplate {
+    Promo,
+    Explainer,
+    Demo,
+}
+
+#[cfg(feature = "video")]
+impl From<CliVideoTemplate> for aa_video::VideoTemplate {
+    fn from(value: CliVideoTemplate) -> Self {
+        match value {
+            CliVideoTemplate::Promo => Self::Promo,
+            CliVideoTemplate::Explainer => Self::Explainer,
+            CliVideoTemplate::Demo => Self::Demo,
+        }
+    }
+}
+
+#[cfg(feature = "web")]
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliWebTemplate {
+    Landing,
+    Dashboard,
+    Docs,
+    App,
+}
+
+#[cfg(feature = "web")]
+impl From<CliWebTemplate> for aa_web::WebTemplate {
+    fn from(value: CliWebTemplate) -> Self {
+        match value {
+            CliWebTemplate::Landing => Self::Landing,
+            CliWebTemplate::Dashboard => Self::Dashboard,
+            CliWebTemplate::Docs => Self::Docs,
+            CliWebTemplate::App => Self::App,
+        }
+    }
+}
+
+#[cfg(feature = "web")]
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliWebPalette {
+    Editorial,
+    Obsidian,
+    Brutalist,
+    Warm,
+}
+
+#[cfg(feature = "web")]
+impl From<CliWebPalette> for aa_web::WebPalette {
+    fn from(value: CliWebPalette) -> Self {
+        match value {
+            CliWebPalette::Editorial => Self::Editorial,
+            CliWebPalette::Obsidian => Self::Obsidian,
+            CliWebPalette::Brutalist => Self::Brutalist,
+            CliWebPalette::Warm => Self::Warm,
+        }
+    }
+}

@@ -12,6 +12,22 @@ pub use crate::selftest::run_port_selftest;
 use crate::{RecordedCase, load_manifest, save_manifest, unit_dir};
 
 fn read_jsonl_values(path: &Path) -> Result<Vec<Value>, String> {
+    if path.is_dir() {
+        let mut vals = Vec::new();
+        let entries =
+            fs::read_dir(path).map_err(|e| format!("read_dir {}: {e}", path.display()))?;
+        let mut files: Vec<_> = entries.flatten().map(|e| e.path()).collect();
+        files.sort();
+        for f in files {
+            if matches!(
+                f.extension().and_then(|e| e.to_str()),
+                Some("jsonl" | "json")
+            ) {
+                vals.extend(read_jsonl_values(&f)?);
+            }
+        }
+        return Ok(vals);
+    }
     let raw = fs::read_to_string(path).map_err(|e| format!("read {}: {e}", path.display()))?;
     let mut vals = Vec::new();
     for (idx, line) in raw.lines().enumerate() {

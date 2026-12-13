@@ -214,6 +214,33 @@ pub fn run_pipeline(
                     )
                 })
             }
+            #[cfg(feature = "video")]
+            "video.verify" => {
+                let dir = step
+                    .args
+                    .get("dir")
+                    .and_then(|v| v.as_str())
+                    .map_or_else(|| cwd.to_path_buf(), |s| cwd.join(s));
+                aa_video::run_verify(&dir, strictness)
+            }
+            #[cfg(feature = "web")]
+            "web.audit" => {
+                let target = step
+                    .args
+                    .get("path")
+                    .and_then(|v| v.as_str())
+                    .map_or_else(|| cwd.to_path_buf(), |s| cwd.join(s));
+                aa_web::run_audit(&target, strictness)
+            }
+            #[cfg(feature = "web")]
+            "web.tokens" => {
+                let target = step
+                    .args
+                    .get("path")
+                    .and_then(|v| v.as_str())
+                    .map_or_else(|| cwd.to_path_buf(), |s| cwd.join(s));
+                aa_web::run_tokens(&target, strictness)
+            }
             other => EvidenceReceipt::finalize(
                 format!("aa.pipeline.{}", step.id),
                 Instant::now(),

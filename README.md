@@ -258,7 +258,7 @@ Measured directly on this repository's `--release` binary (`x86_64` Linux, `rust
 - **Videos (`aa video`)**: `new`, `preview`, `verify`, `render`
 - **Web Design (`aa web`)**: `new`, `audit`, `tokens`
 
-Every command supports `--json`, `--strict`, `--save-receipt`, `--cwd <path>`, and `--timeout <sec>`.
+Every command supports `--json`, `--format human|json|sarif` (SARIF 2.1.0 for GitHub Code Scanning), `--strict`, `--save-receipt`, `--cwd <path>`, and `--timeout <sec>`.
 
 ### Unified MCP Server (23 Tools)
 

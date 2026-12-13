@@ -23,7 +23,7 @@ use crate::cli::ReCmd;
 use crate::cli::VideoCmd;
 #[cfg(feature = "web")]
 use crate::cli::WebCmd;
-use crate::cli::{Cli, Commands, PipelineCmd};
+use crate::cli::{Cli, Commands, OutputFormat, PipelineCmd};
 
 fn print_human(receipt: &EvidenceReceipt) -> io::Result<()> {
     use std::io::Write;
@@ -433,27 +433,55 @@ fn main() -> ProcessExitCode {
         eprintln!("warning: failed to save receipt: {err}");
     }
 
-    if cli.json {
-        use std::io::Write;
-        match receipt.to_json_pretty() {
-            Ok(json_out) => {
-                if let Err(err) = writeln!(io::stdout().lock(), "{json_out}")
-                    && err.kind() != io::ErrorKind::BrokenPipe
-                {
-                    eprintln!("failed to write stdout: {err}");
+    let out_fmt = if cli.json {
+        OutputFormat::Json
+    } else {
+        cli.format
+    };
+
+    match out_fmt {
+        OutputFormat::Json => {
+            use std::io::Write;
+            match receipt.to_json_pretty() {
+                Ok(json_out) => {
+                    if let Err(err) = writeln!(io::stdout().lock(), "{json_out}")
+                        && err.kind() != io::ErrorKind::BrokenPipe
+                    {
+                        eprintln!("failed to write stdout: {err}");
+                        return ProcessExitCode::from(1);
+                    }
+                }
+                Err(err) => {
+                    eprintln!("failed to serialize receipt: {err}");
                     return ProcessExitCode::from(1);
                 }
             }
-            Err(err) => {
-                eprintln!("failed to serialize receipt: {err}");
+        }
+        OutputFormat::Sarif => {
+            use std::io::Write;
+            match receipt.to_sarif_json() {
+                Ok(sarif_out) => {
+                    if let Err(err) = writeln!(io::stdout().lock(), "{sarif_out}")
+                        && err.kind() != io::ErrorKind::BrokenPipe
+                    {
+                        eprintln!("failed to write stdout: {err}");
+                        return ProcessExitCode::from(1);
+                    }
+                }
+                Err(err) => {
+                    eprintln!("failed to serialize SARIF: {err}");
+                    return ProcessExitCode::from(1);
+                }
+            }
+        }
+        OutputFormat::Human => {
+            if let Err(err) = print_human(&receipt)
+                && err.kind() != io::ErrorKind::BrokenPipe
+            {
+                eprintln!("failed to write stdout: {err}");
                 return ProcessExitCode::from(1);
             }
         }
-    } else if let Err(err) = print_human(&receipt)
-        && err.kind() != io::ErrorKind::BrokenPipe
-    {
-        eprintln!("failed to write stdout: {err}");
-        return ProcessExitCode::from(1);
     }
 
     ProcessExitCode::from(receipt.exit_code)

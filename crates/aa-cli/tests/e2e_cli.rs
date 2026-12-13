@@ -302,5 +302,21 @@ args = { path = "site" }
         .unwrap();
     assert_eq!(strs.status.code(), Some(0));
 
+    // Verify `--format sarif` emits valid SARIF 2.1.0 for GitHub Code Scanning.
+    let sarif = Command::new(aa_bin())
+        .args(["web", "audit", "--format", "sarif"])
+        .arg(dir.join("site"))
+        .output()
+        .unwrap();
+    assert_eq!(sarif.status.code(), Some(1));
+    let sarif_val: Value = serde_json::from_slice(&sarif.stdout).unwrap();
+    assert_eq!(sarif_val["version"], "2.1.0");
+    assert!(
+        !sarif_val["runs"][0]["results"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+
     let _ = fs::remove_dir_all(&dir);
 }

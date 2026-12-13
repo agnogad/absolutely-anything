@@ -207,6 +207,51 @@ impl EvidenceReceipt {
     pub fn to_json_pretty(&self) -> Result<String, CoreError> {
         Ok(serde_json::to_string_pretty(self)?)
     }
+
+    /// Convert all failed/degraded findings into a SARIF 2.1.0 JSON report for GitHub Code Scanning & IDEs.
+    pub fn to_sarif_json(&self) -> Result<String, CoreError> {
+        let mut results = Vec::new();
+        for check in &self.checks {
+            if check.status == CheckStatus::Pass {
+                continue;
+            }
+            let level = match check.status {
+                CheckStatus::Fail => "error",
+                CheckStatus::Degraded => "warning",
+                CheckStatus::Pass => "note",
+            };
+            if check.findings.is_empty() {
+                results.push(serde_json::json!({
+                    "ruleId": check.name,
+                    "level": level,
+                    "message": { "text": check.reason.clone().unwrap_or_else(|| check.name.clone()) }
+                }));
+            } else {
+                for finding in &check.findings {
+                    results.push(serde_json::json!({
+                        "ruleId": check.name,
+                        "level": level,
+                        "message": { "text": finding }
+                    }));
+                }
+            }
+        }
+
+        let sarif = serde_json::json!({
+            "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+            "version": "2.1.0",
+            "runs": [{
+                "tool": {
+                    "driver": {
+                        "name": self.tool,
+                        "version": env!("CARGO_PKG_VERSION")
+                    }
+                },
+                "results": results
+            }]
+        });
+        Ok(serde_json::to_string_pretty(&sarif)?)
+    }
 }
 
 #[must_use]
@@ -275,5 +320,26 @@ mod tests {
     fn hash_bytes_is_deterministic() {
         assert_eq!(hash_bytes(b"hello"), hash_bytes(b"hello"));
         assert_ne!(hash_bytes(b"hello"), hash_bytes(b"world"));
+    }
+
+    #[test]
+    fn emits_valid_sarif_2_1_0() {
+        let receipt = EvidenceReceipt::finalize(
+            "aa.web.audit",
+            Instant::now(),
+            None,
+            vec![CheckResult::fail(
+                "web_anti_slop_design",
+                "1 finding",
+                vec!["index.html:1 AI_SLOP_PURPLE_GLOW".to_owned()],
+            )],
+            Vec::new(),
+            Vec::new(),
+            Strictness::Normal,
+        );
+        let raw = receipt.to_sarif_json().unwrap();
+        let val: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(val["version"], "2.1.0");
+        assert_eq!(val["runs"][0]["results"].as_array().unwrap().len(), 1);
     }
 }

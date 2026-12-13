@@ -38,10 +38,14 @@ fn collect_web_files(root: &Path, out: &mut Vec<PathBuf>) {
                 continue;
             }
             collect_web_files(&p, out);
-        } else if matches!(
-            p.extension().and_then(|e| e.to_str()),
-            Some("html" | "css" | "tsx" | "jsx" | "vue" | "svelte")
-        ) {
+        } else if !name_str.contains(".test.")
+            && !name_str.contains(".spec.")
+            && !name_str.contains(".stories.")
+            && matches!(
+                p.extension().and_then(|e| e.to_str()),
+                Some("html" | "css" | "tsx" | "jsx" | "vue" | "svelte")
+            )
+        {
             out.push(p);
         }
     }

@@ -11,9 +11,13 @@ use clap::{Parser, Subcommand, ValueEnum};
     about = "Unified deterministic Rust harness for lang, port, re, game, video, and web workflows."
 )]
 pub struct Cli {
-    /// Emit machine-readable EvidenceReceipt JSON to stdout.
+    /// Emit machine-readable EvidenceReceipt JSON to stdout (shorthand for `--format json`).
     #[arg(long, global = true)]
     pub json: bool,
+
+    /// Output format: human, json, or sarif (SARIF 2.1.0 for GitHub Code Scanning).
+    #[arg(long, value_enum, global = true, default_value_t = OutputFormat::Human)]
+    pub format: OutputFormat,
 
     /// Fail with exit code 3 if any optional check is degraded.
     #[arg(long, global = true)]
@@ -318,6 +322,13 @@ pub enum WebCmd {
     Tokens {
         path: PathBuf,
     },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum OutputFormat {
+    Human,
+    Json,
+    Sarif,
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]

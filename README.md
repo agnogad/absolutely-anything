@@ -17,7 +17,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/pure-Rust-d9532f" alt="Pure Rust">
   <img src="https://img.shields.io/badge/startup-2.4ms-161614" alt="2.4ms startup">
-  <img src="https://img.shields.io/badge/porting-22%2B%20languages%20(any→any)-d9532f" alt="22+ languages any-to-any">
+  <img src="https://img.shields.io/badge/porting-23%2B%20languages%20(any→any)-d9532f" alt="23+ languages any-to-any">
   <img src="https://img.shields.io/badge/lang%20harness-12%20languages-d9532f" alt="12-language harness">
   <img src="https://img.shields.io/badge/MCP%20tools-26%20(stdio%20%2B%20HTTP)-161614" alt="26 MCP tools">
   <img src="https://img.shields.io/badge/agents-6%20supported-d9532f" alt="6 coding agents">
@@ -31,18 +31,20 @@
 
 AI coding agents (Claude Code, Codex CLI, Cursor, Gemini CLI, OpenCode, Pi) fail in predictable, expensive ways across every engineering domain: they stack conflicting compiler wrappers, claim a port "matches the original" without testing boundary cases, hallucinate binary control flow without offsets, or ship browser apps that crash on first click.
 
-Previously, preventing these failures meant juggling **six separate tools and three runtimes** (Node.js 22+, Go 1.22+, Python 3.10+, Playwright, custom MCP configs). `absolutely-anything` extracts their shared control loop into **one static Rust binary (`aa`)**:
+Previously, preventing these failures meant juggling **10+ separate tools and multiple runtimes** (Node.js 22+, Go 1.22+, Python 3.10+, Playwright, custom MCP configs). `absolutely-anything` extracts their shared control loop into **one static Rust binary (`aa`)**:
 
-> **Preflight (`doctor`) → Discover/Scaffold (`analyze` / `init`) → Capture/Probe (`record` / `inspect` / `serve`) → Deterministic Gate (`gate` / `verify`) → Cryptographic `EvidenceReceipt` (`--json` + BLAKE3).**
+> **Preflight (`doctor`) → Discover/Scaffold (`analyze` / `init`) → Capture/Probe (`record` / `inspect` / `scan` / `serve`) → Deterministic Gate (`gate` / `verify`) → Cryptographic `EvidenceReceipt` (`--json` / `--format sarif` + BLAKE3).**
 
 | Failure Mode (Without `aa`) | Deterministic Guardrail (With `aa`) |
 |---|---|
 | Stacking `kache` + `sccache` + `cargo-steward` silently breaks builds | `aa lang doctor` detects `RUSTC_WRAPPER` conflicts upfront and exits `2` |
-| Agent claims "tests pass" while skipping `fmt`, `clippy`, or missing `cargo-deny` | `aa lang gate` runs every check and marks absent tools `degraded` (exit `3` under `--strict`) |
+| Agent claims "tests pass" while skipping linters or shipping `.unwrap()`, bare `except:`, `!!`, `any`, or `catch unreachable` | `aa lang audit` &amp; `gate` enforce 0–100 static rules across **12 popular languages** and mark absent tools `degraded` (exit `3` under `--strict`) |
+| Agent claims a "3× speedup" from noisy single-run timings or broken output | `aa fast verify` runs interleaved A/B benchmarks with BLAKE3 output parity and marks noisy gains `INCONCLUSIVE` |
 | Language ports pass happy-path tests but fail on edge cases (`starts_with` vs `contains`, off-by-one) | `aa port gate` replays recorded JSONL + deterministic boundary perturbations across **any source → any target** |
 | Agent quietly adds failing cases to an allowlist to fake a green build | `known-diffs.jsonl` is cryptographically locked with **BLAKE3**; any tamper fails immediately |
-| Agent guesses binary symbols or misses leaked `.js.map` / Electron IPC handlers | `aa re inspect` / `asar` / `expose-gate` parse ELF/PE/Mach-O/ASAR purely in Rust (read-only) with exact offsets &amp; `limitations[]` |
-| Generated browser games throw uncaught JS errors or render blank canvases | `aa game verify` boots headless Chromium via pure-Rust WebSocket CDP, steps `window.__AA_ENV__`, and captures PNGs |
+| Agent guesses binary symbols or misses leaked `.js.map` / Electron IPC handlers | `aa re inspect` / `strings` / `asar` / `expose-gate` parse ELF/PE/Mach-O/ASAR purely in Rust (read-only) with exact offsets &amp; `limitations[]` |
+| Generated UIs ship purple neon AI slop, missing `alt`/`lang`, or unreadable contrast | `aa web audit` &amp; `tokens` catch AI slop + WCAG 2.2 a11y gaps and mathematically prove `>= 4.5:1` contrast (hex + `rgb()`) |
+| Generated browser games or videos throw runtime errors or render blank frames | `aa game verify` &amp; `aa video render` drive headless Chromium via pure-Rust WebSocket CDP (`__AA_ENV__` / `__AA_VIDEO__`) |
 
 ---
 
@@ -52,33 +54,33 @@ Previously, preventing these failures meant juggling **six separate tools and th
 |---|---|---|---|
 | **12-Language Harness** | `ohmyrust` + `ohmygo` → **12 languages** | `aa lang` (`doctor`, `init`, `new`, `audit`, `clean`, `gate`) | Auto-detect + 0–100 static audit + inline waivers + degraded gates for **Rust, Go, Python, TS, JS, C/C++, Java, Kotlin, C#, Zig, Ruby, PHP** |
 | **Performance Lab** | `fast-anything` | `aa fast` (`scan`, `verify`, `plan`) | Loop hotspot scanner, interleaved A/B benchmarking, BLAKE3 output parity, noise-gated `WIN`/`INCONCLUSIVE`/`REGRESSION` verdicts |
-| **Any-to-Any Porting** | `rust-anything` + `go-anything` + **Universal** | `aa port` (`langs`, `analyze`, `bridge`, `record`, `diff`, `gate`, `bench`, `front-door`, `selftest`) | `oxc_parser` + 22-language registry + custom `--to <any>` + BLAKE3 `known-diffs` + `axum` strangler-fig proxy |
-| **Reverse Engineering** | `REA` | `aa re` (`inspect`, `asar`, `decompile`, `expose-gate`, `env-build`) | `goblin` (ELF/PE/Mach-O), `zip` (APK), native `.asar` + `oxc` IPC tracer, HAR → `axum` mock server |
+| **Any-to-Any Porting** | `rust-anything` + `go-anything` + **Universal** | `aa port` (`langs`, `analyze`, `bridge`, `record`, `diff`, `gate`, `bench`, `front-door`, `selftest`) | `oxc_parser` + 23-language registry + custom `--to <any>` + BLAKE3 `known-diffs` + `axum` strangler-fig proxy |
+| **Reverse Engineering** | `REA` | `aa re` (`inspect`, `strings`, `asar`, `decompile`, `expose-gate`, `env-build`) | `goblin` (ELF/PE/Mach-O), `zip` (APK), hex-offset ASCII strings, native `.asar` + `oxc` IPC tracer, HAR → `axum` mock server |
 | **Playable Browser Games** | `Game-Anything` + `sprite-stacking` | `aa game` (`new`, `serve`, `verify`, `env`) | 5 templates (`simulation`, `puzzle`, `card`, `strategy`, **2.5D `sprite-stack`**), `axum` server, pure-Rust CDP verifier |
-| **Programmatic Videos** | `remotion` + `hyperframes` | `aa video` (`new`, `preview`, `verify`, `render`) | Declarative `composition.json`, deterministic `window.__AA_VIDEO__.seek(frame)` API, `axum` scrubber preview, CDP/ffmpeg render pipeline |
-| **Web Design &amp; A11y** | `astryx` + `hallmark` + `impeccable` + `ui-ux-pro-max` | `aa web` (`new`, `audit`, `tokens`) | Anti-slop UI/UX gate (purple-glow &amp; cliché copy traps), WCAG 2.2 static a11y + exact relative-luminance contrast (`>= 4.5:1`) |
-| **Cross-Domain Factory** | Unified Kernel | `aa pipeline run`, `aa setup`, `aa mcp`, `aa selftest` | Declarative TOML pipelines, 6-agent installer, 21-tool stdio/HTTP MCP server |
+| **Programmatic Videos** | `remotion` + `hyperframes` | `aa video` (`new`, `preview`, `verify`, `render`) | Declarative `composition.json`, deterministic `window.__AA_VIDEO__.seek(frame)` API, `axum` scrubber preview, CDP+ffmpeg render pipeline |
+| **Web Design &amp; A11y** | `astryx` + `hallmark` + `impeccable` + `ui-ux-pro-max` | `aa web` (`new`, `audit`, `tokens`) | Anti-slop UI/UX gate (purple-glow, emoji-icon &amp; cliché copy traps), WCAG 2.2 static a11y + exact relative-luminance contrast (`>= 4.5:1`) |
+| **Cross-Domain Factory** | Unified Kernel | `aa pipeline run`, `aa inspect --diff`, `aa setup`, `aa mcp`, `aa selftest` | Declarative TOML pipelines, SARIF 2.1.0, receipt regression diff, 6-agent installer, 26-tool stdio/HTTP MCP server |
 
 ```text
-+-------------------------------------------------------------------------+
-|                    INTERFACES & AGENT ONBOARDING                        |
-|   CLI (aa <cmd> --json)  |  MCP (stdio + HTTP)  |  aa setup (6 agents)  |
-+-------------------------------------------------------------------------+
-                                   |
-                                   v
-+-------------------------------------------------------------------------+
-|                         SHARED KERNEL (aa-core)                         |
-|  EvidenceReceipt (JSON + BLAKE3) · Exit Codes (0/1/2/3) · 4 MiB Sandbox |
-+-------------------------------------------------------------------------+
-         |                  |                  |                  |
-         v                  v                  v                  v
-+----------------+  +---------------+  +---------------+  +---------------+
-|    aa-lang     |  |    aa-port    |  |     aa-re     |  |    aa-game    |
-|  Rust + Go     |  |  Any -> Any   |  |  goblin / oxc |  |  4 templates  |
-|  Wrapper audit |  |  22+ langs    |  |  ASAR / APK   |  |  Axum serve   |
-|  Static scan   |  |  Perturb fuzz |  |  Expose gate  |  |  Rust CDP     |
-|  Degraded gate |  |  Front-door   |  |  HAR -> Mock  |  |  AgentEnv API |
-+----------------+  +---------------+  +---------------+  +---------------+
++-----------------------------------------------------------------------------+
+|                       INTERFACES & AGENT ONBOARDING                         |
+|  CLI (--json / --format sarif)  |  MCP (26 tools, stdio/HTTP)  |  aa setup  |
++-----------------------------------------------------------------------------+
+                                       |
+                                       v
++-----------------------------------------------------------------------------+
+|                           SHARED KERNEL (aa-core)                           |
+|  EvidenceReceipt (JSON/SARIF + BLAKE3) · Receipt Diff · 4 MiB Sandbox       |
++-----------------------------------------------------------------------------+
+      |            |            |            |            |            |
+      v            v            v            v            v            v
++----------+ +----------+ +----------+ +----------+ +----------+ +------------+
+| aa-lang  | | aa-fast  | | aa-port  | |  aa-re   | | aa-game  | | aa-video & |
+| 12 langs | | Hotspots | | 23+ lang | | goblin   | | 5 tmpls  | | aa-web     |
+| 0-100    | | A/B IQR  | | Any->Any | | ASAR/IPC | | 2.5D stk | | CDP+ffmpeg |
+| Waivers  | | BLAKE3   | | Fuzz+Loc | | Strings  | | Rust CDP | | WCAG 2.2   |
+| Gates    | | Planner  | | Proxy    | | HAR Mock | | AgentEnv | | Anti-Slop  |
++----------+ +----------+ +----------+ +----------+ +----------+ +------------+
 ```
 
 ---
@@ -99,7 +101,7 @@ Auto-detect your installed AI coding agents, preview config diffs, register the 
 aa setup --dry-run          # preview exact MCP config & skill changes (zero writes)
 aa setup                    # backs up existing configs (*.bak), registers MCP + skills
 aa doctor --json            # check host toolchains & detect RUSTC_WRAPPER conflicts
-aa selftest --json          # run 14 fault-injected proofs across all 4 engines
+aa selftest --json          # run 20 fault-injected proofs across all 7 engines
 ```
 
 | Agent | Auto-Detected Config | Skills Installed To |
@@ -121,10 +123,10 @@ aa selftest --json          # run 14 fault-injected proofs across all 4 engines
   <img src="docs/port-flow.svg" alt="Any-Language to Any-Language Differential Porting Engine" width="820">
 </p>
 
-`aa port` ships with **22 built-in languages** (`rust`, `go`, `python`, `typescript`, `javascript`, `c`, `cpp`, `zig`, `java`, `kotlin`, `csharp`, `swift`, `ruby`, `php`, `elixir`, `lua`, `shell`, `dart`, `haskell`, `scala`, `ocaml`, `nim`) plus a **custom language escape hatch** (`--to <any> --target-cmd "<cmd>"`).
+`aa port` ships with **23 built-in languages** (`rust`, `go`, `python`, `typescript`, `javascript`, `c`, `cpp`, `zig`, `java`, `kotlin`, `csharp`, `swift`, `ruby`, `php`, `elixir`, `lua`, `shell`, `dart`, `haskell`, `scala`, `ocaml`, `nim`, `umay`) plus a **custom language escape hatch** (`--to <any> --target-cmd "<cmd>"`).
 
 ```bash
-# Discover available host runtimes across all 22 languages
+# Discover available host runtimes across all 23 languages
 aa port langs --json
 
 # Rank complex porting candidates in any repo (zero LLM calls)
@@ -145,7 +147,21 @@ aa port front-door --listen 127.0.0.1:8088 \
   --routes ./routes.toml --shadow
 ```
 
-### 2. Evidence-Backed Reverse Engineering & Release Security Gate
+### 2. 12-Language `ohmyrust`-Grade Guardrails & `fast-anything` A/B Performance Lab
+
+```bash
+# Auto-detect and audit ANY of the 12 supported languages (Rust, Go, Python, TS, JS, C++, Java, Kotlin, C#, Zig, Ruby, PHP)
+aa lang audit --cwd ./my-python-app --format sarif > results.sarif
+aa lang gate --cwd ./my-kotlin-app --save-receipt --json
+aa inspect --diff .aa/receipts/base.json .aa/receipts/head.json   # exits 2 on any regression
+
+# Scan for O(n^2) loop lookups & loop allocations, then verify speedups with noise-gated A/B runs
+aa fast scan --cwd ./ts-invoices --cmd "node bench.js" --runs 5
+aa fast verify --baseline "node old.js" --candidate "node new.js" --runs 7 --json
+aa fast plan --mode auto --json
+```
+
+### 3. Evidence-Backed Reverse Engineering & Release Security Gate
 
 Static commands are strictly **read-only and never execute target binaries**.
 
@@ -163,7 +179,7 @@ aa re expose-gate ./dist --strict --json
 aa re env-build ./session.har --port 8080 --serve
 ```
 
-### 3. Build & Verify Playable Browser Games (incl. 2.5D Sprite-Stacking)
+### 4. Build & Verify Playable Browser Games (incl. 2.5D Sprite-Stacking)
 
 ```bash
 # Scaffold a 2.5D voxel sprite-stacked game (or simulation | puzzle | card | strategy)
@@ -177,7 +193,7 @@ aa game verify ./voxel-racer --details --screenshots ./frames --json
 printf '{"cmd":"reset"}\n{"cmd":"step","action":"advance"}\n' | aa game env ./voxel-racer
 ```
 
-### 4. Programmatic Video Studio & Anti-Slop Web Design Gates
+### 5. Programmatic Video Studio & Anti-Slop Web Design Gates
 
 <p align="center">
   <img src="docs/design-comparison.svg" alt="Before and After aa web Anti-Slop Design Comparison" width="820">
@@ -195,7 +211,7 @@ aa web audit ./studio --json      # catches purple-glow AI slop, cliché copy, m
 aa web tokens ./studio --json     # mathematically proves WCAG 2.2 AA (>= 4.5:1) contrast ratio
 ```
 
-### 5. Chain All Domains in One Declarative Pipeline
+### 6. Chain All Domains in One Declarative Pipeline
 
 ```toml
 # aa-pipeline.toml
@@ -235,11 +251,12 @@ Measured directly on this repository's `--release` binary (`x86_64` Linux, `rust
 | Workload | `aa` (Pure Rust) | Typical Multi-Runtime Stack (Node.js + Python + Go) |
 |---|---|---|
 | **Cold CLI startup** (`aa --help`) | **2.43 ms** | 80–250 ms (Node/Python VM boot) |
-| **MCP `initialize` + `tools/list` (17 tools)** | **2.53 ms** | 120–300 ms (Node MCP server boot) |
+| **MCP `initialize` + `tools/list` (26 tools)** | **2.53 ms** | 120–300 ms (Node MCP server boot) |
 | **6-agent config discovery** (`aa setup --dry-run`) | **2.68 ms** | 150–400 ms |
-| **22-language runtime probe** (`aa port langs`) | **3.33 ms** | 200–500 ms |
-| **Zero-compile static audit** (`aa lang audit`, 40 files / 8.8k LOC) | **7.18 ms** | 1,500–8,000 ms (`cargo check` / linter boot) |
-| **Multi-language complexity ranking** (`aa port analyze crates`) | **12.50 ms** | 300–1,200 ms |
+| **23-language runtime probe** (`aa port langs`) | **3.33 ms** | 200–500 ms |
+| **Zero-compile static audit** (`aa lang audit`, `junegunn/fzf` / `sharkdp/fd`) | **3–8 ms** | 1,500–8,000 ms (`cargo check` / linter boot) |
+| **Loop hotspot scan** (`aa fast scan` on `fast-anything/examples/ts-invoices`) | **< 1 ms** | 740–6,230 ms |
+| **Multi-language complexity ranking** (`aa port analyze` on 11.7k-file repo) | **1,010 ms** | 5,000–20,000 ms |
 | **Full 11.15 MiB ELF binary inspection** (`goblin` + BLAKE3 + string offsets) | **33.81 ms** | 400–2,000 ms (Python/shell wrappers) |
 | **Total runtime footprint** | **1 binary (11.15 MiB)** | Node 22 + Go 1.22 + Python 3.10 + Playwright (~900+ MiB) |
 
@@ -287,7 +304,7 @@ Exposed tools: `aa_doctor`, `aa_setup`, `aa_selftest`, `aa_inspect_diff`, `aa_la
 |---|---|
 | `0` | **Pass** — All required checks passed with zero unreviewed diffs |
 | `1` | **Verification Failed** — Lint, test, behavioral diff, leaked `.map`, or runtime error |
-| `2` | **Environment / Config Conflict** — E.g., stacked `RUSTC_WRAPPER` (`kache` + `sccache`) |
+| `2` | **Environment / Config Conflict or Regression** — Stacked `RUSTC_WRAPPER` (`kache` + `sccache`) or `aa inspect --diff` regression |
 | `3` | **Degraded Pass (Strict Failure)** — Optional provider missing while `--strict` was set |
 
 ---

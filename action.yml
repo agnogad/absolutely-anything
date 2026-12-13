@@ -1,0 +1,45 @@
+name: "absolutely-anything (aa) Gate"
+description: "Run deterministic Rust/Go/Polyglot language, web anti-slop, security exposure, or performance gates with SARIF 2.1.0 output."
+branding:
+  icon: "shield"
+  color: "orange"
+
+inputs:
+  command:
+    description: "aa subcommand to run (e.g. 'lang gate', 'lang audit', 'web audit .', 're expose-gate ./dist', 'selftest')"
+    required: false
+    default: "lang audit"
+  format:
+    description: "Output format: human, json, or sarif"
+    required: false
+    default: "human"
+  strict:
+    description: "Fail with exit code 3 if any optional check is degraded"
+    required: false
+    default: "false"
+  sarif-file:
+    description: "Optional path to write SARIF 2.1.0 output"
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Install aa binary
+      shell: bash
+      run: |
+        if ! command -v aa >/dev/null 2>&1; then
+          cargo install --git https://github.com/agnogad/absolutely-anything --bin aa --locked
+        fi
+    - name: Run aa gate
+      shell: bash
+      run: |
+        STRICT_FLAG=""
+        if [ "${{ inputs.strict }}" = "true" ]; then
+          STRICT_FLAG="--strict"
+        fi
+        if [ -n "${{ inputs.sarif-file }}" ]; then
+          aa ${{ inputs.command }} --format sarif $STRICT_FLAG > "${{ inputs.sarif-file }}"
+        else
+          aa ${{ inputs.command }} --format "${{ inputs.format }}" $STRICT_FLAG
+        fi

@@ -352,6 +352,25 @@ pub fn dispatch_mcp_tool(
             ))
         }
         #[cfg(feature = "lang")]
+        "aa_lang_deps" => Ok(aa_lang::deps::run_deps(
+            &cwd,
+            parse_lang_arg(args),
+            strictness,
+        )),
+        #[cfg(feature = "lang")]
+        "aa_lang_waive" => {
+            let rule = args
+                .get("rule")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "missing required argument `rule`".to_owned())?;
+            let reason = args
+                .get("reason")
+                .and_then(Value::as_str)
+                .ok_or_else(|| "missing required argument `reason`".to_owned())?;
+            let file = args.get("file").and_then(Value::as_str);
+            Ok(aa_lang::waive::run_waive(&cwd, rule, reason, file))
+        }
+        #[cfg(feature = "lang")]
         "aa_lang_clean" => {
             let mode = if args.get("dry_run").and_then(Value::as_bool) == Some(true) {
                 aa_lang::ApplyMode::DryRun

@@ -5,6 +5,7 @@ use std::time::Instant;
 use aa_core::{CheckResult, EvidenceItem, EvidenceReceipt, Strictness, TargetInfo};
 
 use crate::audit_rules::scan_file_for_lang;
+use crate::waive::{is_waived_by_project, load_project_waivers};
 use crate::wrapper::detect_rustc_wrappers;
 use crate::{Lang, detect_lang};
 
@@ -41,7 +42,12 @@ pub fn run_audit(
                 }
             }
 
-            let findings = scan_lang_tree(cwd, detected);
+            let raw_findings = scan_lang_tree(cwd, detected);
+            let waiver_store = load_project_waivers(cwd);
+            let findings: Vec<String> = raw_findings
+                .into_iter()
+                .filter(|f| !is_waived_by_project(&waiver_store, f))
+                .collect();
             let penalty = findings.len().saturating_mul(10).min(100);
             let score = 100_usize.saturating_sub(penalty);
             evidence.push(EvidenceItem {

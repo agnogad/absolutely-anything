@@ -147,6 +147,16 @@ pub enum LangCmd {
         #[arg(long)]
         apply: bool,
     },
+    /// Audit lockfiles and dependencies (duplicate crates, openssl-sys, local Go replace, unpinned deps).
+    Deps,
+    /// Record a justified project-level audit rule waiver in `.aa/waivers.json`.
+    Waive {
+        rule: String,
+        #[arg(long)]
+        reason: String,
+        #[arg(long)]
+        file: Option<String>,
+    },
     Clean {
         #[arg(long)]
         dry_run: bool,

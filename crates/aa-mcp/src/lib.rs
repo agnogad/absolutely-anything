@@ -113,6 +113,31 @@ pub fn tool_definitions() -> Value {
                 }
             },
             {
+                "name": "aa_lang_deps",
+                "description": "Audit lockfiles and dependencies for duplicate crates, openssl-sys, local Go replaces, or unpinned packages.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "lang": { "type": "string", "enum": ["rust", "go", "python", "typescript", "javascript", "cpp", "java", "kotlin", "csharp", "zig", "ruby", "php"] },
+                        "cwd": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "name": "aa_lang_waive",
+                "description": "Record a justified project-level audit rule waiver in .aa/waivers.json (rejects trivial reasons).",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "rule": { "type": "string" },
+                        "reason": { "type": "string" },
+                        "file": { "type": "string" },
+                        "cwd": { "type": "string" }
+                    },
+                    "required": ["rule", "reason"]
+                }
+            },
+            {
                 "name": "aa_lang_clean",
                 "description": "Measure and reclaim ./target or Go build/test cache bloat.",
                 "inputSchema": {

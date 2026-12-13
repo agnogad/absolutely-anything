@@ -184,6 +184,10 @@ fn main() -> ProcessExitCode {
                     };
                     aa_lang::fix::run_fix(&cwd, resolved_lang, mode, strictness, cli.timeout)
                 }
+                LangCmd::Deps => aa_lang::deps::run_deps(&cwd, resolved_lang, strictness),
+                LangCmd::Waive { rule, reason, file } => {
+                    aa_lang::waive::run_waive(&cwd, &rule, &reason, file.as_deref())
+                }
                 LangCmd::Clean { dry_run } => {
                     let mode = if dry_run {
                         aa_lang::ApplyMode::DryRun

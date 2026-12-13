@@ -1,12 +1,14 @@
 pub mod audit;
 pub mod audit_rules;
 pub mod clean;
+pub mod deps;
 pub mod doctor;
 pub mod fix;
 pub mod gate;
 pub mod init;
 pub mod templates;
 pub mod templates_extra;
+pub mod waive;
 pub mod wrapper;
 
 use std::fs;

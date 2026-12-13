@@ -119,6 +119,24 @@ pub enum Commands {
         #[command(subcommand)]
         action: FastCmd,
     },
+    /// Security & supply-chain engine: secret scanning, CycloneDX 1.5 SBOM, and license compliance.
+    #[cfg(feature = "sec")]
+    Sec {
+        #[command(subcommand)]
+        action: SecCmd,
+    },
+    /// Generate a unified multi-engine Engineering Health Report (self-contained HTML or Markdown).
+    Report {
+        #[arg(long, value_enum, default_value_t = CliReportFormat::Html)]
+        report_format: CliReportFormat,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Manage deterministic local git hooks (`pre-commit` and `pre-push`).
+    Hooks {
+        #[command(subcommand)]
+        action: HooksCmd,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -616,6 +634,61 @@ impl From<CliWebTemplate> for aa_web::WebTemplate {
             CliWebTemplate::App => Self::App,
         }
     }
+}
+
+#[cfg(feature = "sec")]
+#[derive(Debug, Subcommand)]
+pub enum SecCmd {
+    /// Scan workspace for hardcoded secrets, tokens, private keys, and DB credentials.
+    Scan { path: Option<PathBuf> },
+    /// Generate a pure-Rust CycloneDX 1.5 JSON SBOM from Cargo.lock, go.mod, package.json, and requirements.txt.
+    Sbom {
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Verify repository LICENSE presence and SPDX license allowlist compliance.
+    License {
+        #[arg(long)]
+        allow: Option<String>,
+    },
+}
+
+#[derive(Debug, Subcommand)]
+pub enum HooksCmd {
+    /// Install managed git hooks (`pre-commit`, `pre-push`, or both).
+    Install {
+        #[arg(long, value_enum, default_value_t = CliHookScope::Both)]
+        scope: CliHookScope,
+        #[arg(long)]
+        force: bool,
+    },
+    /// Show status of installed git hooks.
+    Status,
+    /// Remove only aa-managed git hooks.
+    Uninstall,
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliHookScope {
+    PreCommit,
+    PrePush,
+    Both,
+}
+
+impl From<CliHookScope> for aa_core::HookScope {
+    fn from(value: CliHookScope) -> Self {
+        match value {
+            CliHookScope::PreCommit => Self::PreCommit,
+            CliHookScope::PrePush => Self::PrePush,
+            CliHookScope::Both => Self::Both,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum CliReportFormat {
+    Html,
+    Md,
 }
 
 #[cfg(feature = "web")]

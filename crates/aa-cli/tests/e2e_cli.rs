@@ -108,7 +108,7 @@ fn e2e_mcp_stdio_lists_all_15_tools() {
     let lines: Vec<&str> = stdout.lines().collect();
     assert_eq!(lines.len(), 2);
     let tools_resp: Value = serde_json::from_str(lines[1]).unwrap();
-    assert_eq!(tools_resp["result"]["tools"].as_array().unwrap().len(), 30);
+    assert_eq!(tools_resp["result"]["tools"].as_array().unwrap().len(), 35);
 }
 
 #[test]
@@ -328,6 +328,89 @@ args = { path = "site" }
             .unwrap()
             .is_empty()
     );
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn e2e_sec_report_and_hooks_v0_2() {
+    let dir = std::env::temp_dir().join(format!("aa-e2e-v02-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(dir.join(".git/hooks")).unwrap();
+    fs::create_dir_all(dir.join("src")).unwrap();
+    fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname = \"demo\"\nversion = \"0.1.0\"\nedition = \"2024\"\nlicense = \"MIT\"\n",
+    )
+    .unwrap();
+    fs::write(
+        dir.join("Cargo.lock"),
+        "[[package]]\nname = \"demo\"\nversion = \"0.1.0\"\n",
+    )
+    .unwrap();
+    fs::write(dir.join("LICENSE"), "MIT License\n").unwrap();
+    fs::write(dir.join("src/lib.rs"), "pub fn ok() -> i32 { 42 }\n").unwrap();
+
+    let scan = Command::new(aa_bin())
+        .args(["sec", "scan", "--json", "--cwd"])
+        .arg(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(scan.status.code(), Some(0));
+
+    let sbom_out = dir.join("sbom.cdx.json");
+    let sbom = Command::new(aa_bin())
+        .args(["sec", "sbom", "--out"])
+        .arg(&sbom_out)
+        .args(["--json", "--cwd"])
+        .arg(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(sbom.status.code(), Some(0));
+    let sbom_val: Value = serde_json::from_str(&fs::read_to_string(&sbom_out).unwrap()).unwrap();
+    assert_eq!(sbom_val["bomFormat"], "CycloneDX");
+    assert_eq!(sbom_val["specVersion"], "1.5");
+
+    let lic = Command::new(aa_bin())
+        .args(["sec", "license", "--json", "--cwd"])
+        .arg(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(lic.status.code(), Some(0));
+
+    let html_out = dir.join("health.html");
+    let rep = Command::new(aa_bin())
+        .args(["report", "--report-format", "html", "--out"])
+        .arg(&html_out)
+        .args(["--json", "--cwd"])
+        .arg(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(rep.status.code(), Some(0));
+    assert!(
+        fs::read_to_string(&html_out)
+            .unwrap()
+            .contains("Engineering Health Report")
+    );
+
+    let inst = Command::new(aa_bin())
+        .args(["hooks", "install", "--json", "--cwd"])
+        .arg(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(inst.status.code(), Some(0));
+    let st = Command::new(aa_bin())
+        .args(["hooks", "status", "--json", "--cwd"])
+        .arg(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(st.status.code(), Some(0));
+    let un = Command::new(aa_bin())
+        .args(["hooks", "uninstall", "--json", "--cwd"])
+        .arg(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(un.status.code(), Some(0));
 
     let _ = fs::remove_dir_all(&dir);
 }

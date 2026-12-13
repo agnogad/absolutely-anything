@@ -370,6 +370,47 @@ pub fn run_selftest(strictness: Strictness) -> EvidenceReceipt {
         }
     }
 
+    // 8. `aa sec`: Fault-injected secret detection + CycloneDX 1.5 SBOM generation.
+    #[cfg(feature = "sec")]
+    {
+        let sec_dir = base.join("sec_fixture");
+        let fake_aws = format!("{}IOSFODNN7EXAMPLE99", concat!("AK", "IA"));
+        let sec_setup = fs::create_dir_all(&sec_dir)
+            .and_then(|()| fs::write(sec_dir.join("leak.env"), format!("AWS_KEY={fake_aws}\n")))
+            .and_then(|()| {
+                fs::write(
+                    sec_dir.join("Cargo.lock"),
+                    "[[package]]\nname = \"demo\"\nversion = \"1.2.3\"\n",
+                )
+            });
+        if sec_setup.is_ok() {
+            let scan_res = aa_sec::scan::run_scan(&sec_dir, Strictness::Normal);
+            if scan_res.exit_code == 1 {
+                checks.push(CheckResult::pass("selftest_sec_secret_caught"));
+            } else {
+                checks.push(CheckResult::fail(
+                    "selftest_sec_secret_caught",
+                    format!("expected exit_code 1, got {}", scan_res.exit_code),
+                    Vec::new(),
+                ));
+            }
+            let sbom_res = aa_sec::sbom::run_sbom(
+                &sec_dir,
+                Some(&sec_dir.join("sbom.cdx.json")),
+                Strictness::Normal,
+            );
+            if sbom_res.exit_code == 0 && sec_dir.join("sbom.cdx.json").is_file() {
+                checks.push(CheckResult::pass("selftest_sec_sbom_generated"));
+            } else {
+                checks.push(CheckResult::fail(
+                    "selftest_sec_sbom_generated",
+                    format!("sbom exit_code={}", sbom_res.exit_code),
+                    Vec::new(),
+                ));
+            }
+        }
+    }
+
     if let Err(err) = fs::remove_dir_all(&base) {
         checks.push(CheckResult::degraded(
             "cleanup_scratch",

@@ -625,6 +625,38 @@ pub fn dispatch_mcp_tool(
             };
             Ok(aa_fast::run_plan(&cwd, mode, strictness))
         }
+        #[cfg(feature = "sec")]
+        "aa_sec_scan" => {
+            let target = args
+                .get("path")
+                .and_then(Value::as_str)
+                .map_or_else(|| cwd.clone(), PathBuf::from);
+            Ok(aa_sec::scan::run_scan(&target, strictness))
+        }
+        #[cfg(feature = "sec")]
+        "aa_sec_sbom" => {
+            let out = args.get("out").and_then(Value::as_str).map(PathBuf::from);
+            Ok(aa_sec::sbom::run_sbom(&cwd, out.as_deref(), strictness))
+        }
+        #[cfg(feature = "sec")]
+        "aa_sec_license" => {
+            let allow = args.get("allow").and_then(Value::as_str);
+            Ok(aa_sec::license::run_license(&cwd, allow, strictness))
+        }
+        "aa_report" => {
+            let fmt = match args.get("format").and_then(Value::as_str) {
+                Some("md" | "markdown") => crate::report::ReportFormat::Markdown,
+                _ => crate::report::ReportFormat::Html,
+            };
+            let out = args.get("out").and_then(Value::as_str).map(PathBuf::from);
+            Ok(crate::report::run_report(
+                &cwd,
+                fmt,
+                out.as_deref(),
+                strictness,
+            ))
+        }
+        "aa_hooks_status" => Ok(aa_core::status_hooks(&cwd, strictness)),
         "aa_selftest" => Ok(selftest::run_selftest(strictness)),
         other => Err(format!("unknown tool: {other}")),
     }

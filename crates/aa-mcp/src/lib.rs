@@ -391,6 +391,61 @@ pub fn tool_definitions() -> Value {
                 }
             },
             {
+                "name": "aa_sec_scan",
+                "description": "Scan workspace for hardcoded secrets, tokens, private keys, and database credentials.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "path": { "type": "string" },
+                        "cwd": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "name": "aa_sec_sbom",
+                "description": "Generate a pure-Rust CycloneDX 1.5 JSON SBOM from Cargo.lock, go.mod, package.json, and requirements.txt.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "out": { "type": "string" },
+                        "cwd": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "name": "aa_sec_license",
+                "description": "Verify repository LICENSE file and SPDX license allowlist compliance.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "allow": { "type": "string" },
+                        "cwd": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "name": "aa_report",
+                "description": "Generate a unified multi-engine Engineering Health Report in self-contained HTML or Markdown.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "format": { "type": "string", "enum": ["html", "md"] },
+                        "out": { "type": "string" },
+                        "cwd": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "name": "aa_hooks_status",
+                "description": "Inspect installed local git hooks and whether they are managed by aa.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "cwd": { "type": "string" }
+                    }
+                }
+            },
+            {
                 "name": "aa_selftest",
                 "description": "Run fault-injected selftest proving aa gates catch deliberate defects.",
                 "inputSchema": {

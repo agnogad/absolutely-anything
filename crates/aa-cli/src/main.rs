@@ -1,5 +1,6 @@
 mod cli;
 mod dispatch;
+mod report;
 mod selftest;
 
 use std::io;
@@ -21,11 +22,13 @@ use crate::cli::LangCmd;
 use crate::cli::PortCmd;
 #[cfg(feature = "re")]
 use crate::cli::ReCmd;
+#[cfg(feature = "sec")]
+use crate::cli::SecCmd;
 #[cfg(feature = "video")]
 use crate::cli::VideoCmd;
 #[cfg(feature = "web")]
 use crate::cli::WebCmd;
-use crate::cli::{Cli, Commands, OutputFormat, PipelineCmd};
+use crate::cli::{Cli, CliReportFormat, Commands, HooksCmd, OutputFormat, PipelineCmd};
 
 fn print_human(receipt: &EvidenceReceipt) -> io::Result<()> {
     use std::io::Write;
@@ -457,6 +460,36 @@ fn main() -> ProcessExitCode {
                 runs,
             } => aa_fast::run_verify(&cwd, &baseline, &candidate, runs, strictness, cli.timeout),
             FastCmd::Plan { mode } => aa_fast::run_plan(&cwd, mode.into(), strictness),
+        },
+        #[cfg(feature = "sec")]
+        Commands::Sec { action } => match action {
+            SecCmd::Scan { path } => {
+                let target = path.as_deref().unwrap_or(cwd.as_path());
+                aa_sec::scan::run_scan(target, strictness)
+            }
+            SecCmd::Sbom { out } => aa_sec::sbom::run_sbom(&cwd, out.as_deref(), strictness),
+            SecCmd::License { allow } => {
+                aa_sec::license::run_license(&cwd, allow.as_deref(), strictness)
+            }
+        },
+        Commands::Report { report_format, out } => {
+            let fmt = match report_format {
+                CliReportFormat::Html => report::ReportFormat::Html,
+                CliReportFormat::Md => report::ReportFormat::Markdown,
+            };
+            report::run_report(&cwd, fmt, out.as_deref(), strictness)
+        }
+        Commands::Hooks { action } => match action {
+            HooksCmd::Install { scope, force } => {
+                let overwrite = if force {
+                    aa_core::HookOverwrite::Force
+                } else {
+                    aa_core::HookOverwrite::KeepExisting
+                };
+                aa_core::install_hooks(&cwd, scope.into(), overwrite, strictness)
+            }
+            HooksCmd::Status => aa_core::status_hooks(&cwd, strictness),
+            HooksCmd::Uninstall => aa_core::uninstall_hooks(&cwd, strictness),
         },
     };
 

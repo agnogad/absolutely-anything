@@ -11,11 +11,12 @@ members = [
     "crates/aa-video",
     "crates/aa-web",
     "crates/aa-fast",
+    "crates/aa-sec",
     "crates/aa-cli",
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/agnogad/absolutely-anything"
@@ -32,6 +33,7 @@ aa-game = { path = "crates/aa-game" }
 aa-video = { path = "crates/aa-video" }
 aa-web = { path = "crates/aa-web" }
 aa-fast = { path = "crates/aa-fast" }
+aa-sec = { path = "crates/aa-sec" }
 
 axum = "0.8"
 base64 = "0.22"

@@ -12,6 +12,8 @@ use aa_core::{CheckResult, CheckStatus, EvidenceReceipt, Strictness};
 use aa_setup::SetupMode;
 use clap::Parser;
 
+#[cfg(feature = "arch")]
+use crate::cli::ArchCmd;
 #[cfg(feature = "fast")]
 use crate::cli::FastCmd;
 #[cfg(feature = "game")]
@@ -491,6 +493,27 @@ fn main() -> ProcessExitCode {
             HooksCmd::Status => aa_core::status_hooks(&cwd, strictness),
             HooksCmd::Uninstall => aa_core::uninstall_hooks(&cwd, strictness),
         },
+        #[cfg(feature = "arch")]
+        Commands::Arch { action } => match action {
+            ArchCmd::Graph { out } => aa_arch::graph::run_graph(&cwd, out.as_deref(), strictness),
+            ArchCmd::Complexity { max_loc, max_depth } => aa_arch::complexity::run_complexity(
+                &cwd,
+                aa_arch::complexity::ComplexityThresholds {
+                    max_file_loc: max_loc,
+                    max_nesting_depth: max_depth,
+                },
+                strictness,
+            ),
+            ArchCmd::Boundaries { config } => {
+                aa_arch::boundaries::run_boundaries(&cwd, config.as_deref(), strictness)
+            }
+        },
+        Commands::Completions { shell } => {
+            use clap::CommandFactory;
+            let mut cmd = Cli::command();
+            clap_complete::generate(shell, &mut cmd, "aa", &mut io::stdout());
+            return ProcessExitCode::SUCCESS;
+        }
     };
 
     if cli.save_receipt

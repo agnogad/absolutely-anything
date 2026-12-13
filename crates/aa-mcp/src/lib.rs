@@ -446,6 +446,40 @@ pub fn tool_definitions() -> Value {
                 }
             },
             {
+                "name": "aa_arch_graph",
+                "description": "Extract dependency graph, detect circular dependencies, and emit a Mermaid diagram.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "out": { "type": "string" },
+                        "cwd": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "name": "aa_arch_complexity",
+                "description": "Enforce polyglot file LOC and brace-nesting complexity ceilings.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "max_loc": { "type": "integer" },
+                        "max_depth": { "type": "integer" },
+                        "cwd": { "type": "string" }
+                    }
+                }
+            },
+            {
+                "name": "aa_arch_boundaries",
+                "description": "Enforce architectural layer boundaries defined in .aa/arch.toml.",
+                "inputSchema": {
+                    "type": "object",
+                    "properties": {
+                        "config": { "type": "string" },
+                        "cwd": { "type": "string" }
+                    }
+                }
+            },
+            {
                 "name": "aa_selftest",
                 "description": "Run fault-injected selftest proving aa gates catch deliberate defects.",
                 "inputSchema": {

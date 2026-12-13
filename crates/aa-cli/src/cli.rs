@@ -137,6 +137,17 @@ pub enum Commands {
         #[command(subcommand)]
         action: HooksCmd,
     },
+    /// Architecture engine: Mermaid dependency graph + cycle detection, complexity gate, and layer boundaries.
+    #[cfg(feature = "arch")]
+    Arch {
+        #[command(subcommand)]
+        action: ArchCmd,
+    },
+    /// Generate shell completion scripts for bash, zsh, fish, or powershell.
+    Completions {
+        #[arg(value_enum)]
+        shell: clap_complete::Shell,
+    },
 }
 
 #[derive(Debug, Subcommand)]
@@ -683,6 +694,28 @@ impl From<CliHookScope> for aa_core::HookScope {
             CliHookScope::Both => Self::Both,
         }
     }
+}
+
+#[cfg(feature = "arch")]
+#[derive(Debug, Subcommand)]
+pub enum ArchCmd {
+    /// Extract dependency graph, detect circular dependencies, and emit a Mermaid diagram.
+    Graph {
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Enforce polyglot file LOC and brace-nesting complexity ceilings.
+    Complexity {
+        #[arg(long, default_value_t = 800)]
+        max_loc: usize,
+        #[arg(long, default_value_t = 10)]
+        max_depth: usize,
+    },
+    /// Enforce architectural layer boundaries defined in `.aa/arch.toml`.
+    Boundaries {
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
 }
 
 #[derive(Debug, Clone, Copy, ValueEnum)]

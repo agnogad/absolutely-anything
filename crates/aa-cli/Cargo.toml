@@ -9,7 +9,7 @@ name = "aa"
 path = "src/main.rs"
 
 [features]
-default = ["lang", "port", "re", "game", "video", "web", "fast", "sec"]
+default = ["lang", "port", "re", "game", "video", "web", "fast", "sec", "arch"]
 lang = ["dep:aa-lang"]
 port = ["dep:aa-port"]
 re = ["dep:aa-re"]
@@ -18,6 +18,7 @@ video = ["dep:aa-video"]
 web = ["dep:aa-web"]
 fast = ["dep:aa-fast"]
 sec = ["dep:aa-sec"]
+arch = ["dep:aa-arch"]
 
 [dependencies]
 aa-core.workspace = true
@@ -31,7 +32,9 @@ aa-video = { workspace = true, optional = true }
 aa-web = { workspace = true, optional = true }
 aa-fast = { workspace = true, optional = true }
 aa-sec = { workspace = true, optional = true }
+aa-arch = { workspace = true, optional = true }
 clap.workspace = true
+clap_complete.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 

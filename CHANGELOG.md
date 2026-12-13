@@ -2,6 +2,17 @@
 
 All notable changes to `absolutely-anything` (`aa`) are documented here.
 
+## [0.3.0] - 2026-12-13
+
+### Added
+- **`aa-arch` (13th workspace crate — Pure-Rust Architecture & Complexity Engine)**:
+  - `aa arch graph [--out arch.mmd]`: Extracts Cargo workspace crate graphs and local Rust/TS/JS/Python import graphs, detects circular dependencies via deterministic DFS, and emits Mermaid `flowchart LR` diagrams with BLAKE3 digest.
+  - `aa arch complexity [--max-loc 800] [--max-depth 7]`: Polyglot file LOC and brace-nesting maintainability gate across 18 source extensions with `path:line` SARIF-compatible findings.
+  - `aa arch boundaries [--config .aa/arch.toml]`: Enforces architectural layer boundaries so agents cannot introduce forbidden cross-layer imports.
+- **Shannon Entropy Secret Detection (`aa-sec`)**: Added `SEC_HIGH_ENTROPY_ASSIGNMENT` (`>=4.0` bits/char) catching unknown/custom high-entropy API keys and tokens assigned to sensitive identifiers while respecting `aa:allow` waivers.
+- **Native Shell Completions (`aa completions <bash|zsh|fish|powershell>`)**: Instant completion generation via `clap_complete`.
+- **Upgraded `aa report` + 38 MCP Tools + 24-Check Selftest**: `aa report` now runs `aa arch complexity` and `aa arch boundaries` alongside `lang` and `sec`; MCP exposes `aa_arch_graph`, `aa_arch_complexity`, and `aa_arch_boundaries` (38 tools total).
+
 ## [0.2.0] - 2026-12-13
 
 ### Added

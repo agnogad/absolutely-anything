@@ -657,6 +657,44 @@ pub fn dispatch_mcp_tool(
             ))
         }
         "aa_hooks_status" => Ok(aa_core::status_hooks(&cwd, strictness)),
+        #[cfg(feature = "arch")]
+        "aa_arch_graph" => {
+            let out = args.get("out").and_then(Value::as_str).map(PathBuf::from);
+            Ok(aa_arch::graph::run_graph(&cwd, out.as_deref(), strictness))
+        }
+        #[cfg(feature = "arch")]
+        "aa_arch_complexity" => {
+            let max_file_loc = args
+                .get("max_loc")
+                .and_then(Value::as_u64)
+                .and_then(|n| usize::try_from(n).ok())
+                .unwrap_or(800);
+            let max_nesting_depth = args
+                .get("max_depth")
+                .and_then(Value::as_u64)
+                .and_then(|n| usize::try_from(n).ok())
+                .unwrap_or(10);
+            Ok(aa_arch::complexity::run_complexity(
+                &cwd,
+                aa_arch::complexity::ComplexityThresholds {
+                    max_file_loc,
+                    max_nesting_depth,
+                },
+                strictness,
+            ))
+        }
+        #[cfg(feature = "arch")]
+        "aa_arch_boundaries" => {
+            let cfg = args
+                .get("config")
+                .and_then(Value::as_str)
+                .map(PathBuf::from);
+            Ok(aa_arch::boundaries::run_boundaries(
+                &cwd,
+                cfg.as_deref(),
+                strictness,
+            ))
+        }
         "aa_selftest" => Ok(selftest::run_selftest(strictness)),
         other => Err(format!("unknown tool: {other}")),
     }

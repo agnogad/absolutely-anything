@@ -265,6 +265,11 @@ fn scan_file_content(
                 "{rel}:{line_no}: [SEC_DB_CREDENTIALS] hardcoded database password in connection URI"
             ));
         }
+        if has_high_entropy_secret_assignment(line) {
+            findings.push(format!(
+                "{rel}:{line_no}: [SEC_HIGH_ENTROPY_ASSIGNMENT] high-entropy literal assigned to secret-like identifier"
+            ));
+        }
     }
 }
 
@@ -317,9 +322,91 @@ fn has_hardcoded_db_url(line: &str) -> bool {
     false
 }
 
+fn has_high_entropy_secret_assignment(line: &str) -> bool {
+    let trimmed = line.trim();
+    if trimmed.starts_with("//") || trimmed.starts_with('#') || trimmed.starts_with('*') {
+        return false;
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    let sensitive_key = [
+        "api_key",
+        "apikey",
+        "secret_key",
+        "access_token",
+        "auth_token",
+        "private_key",
+        "client_secret",
+    ]
+    .iter()
+    .any(|k| lower.contains(k));
+    if !sensitive_key {
+        return false;
+    }
+    // Extract quoted value after `=` (or `:` for JSON/YAML when no `=` is present).
+    let Some(sep_pos) = trimmed.find('=').or_else(|| trimmed.find(':')) else {
+        return false;
+    };
+    let rhs = trimmed[sep_pos + 1..].trim();
+    let val = rhs
+        .strip_prefix('"')
+        .and_then(|s| s.split('"').next())
+        .or_else(|| rhs.strip_prefix('\'').and_then(|s| s.split('\'').next()));
+    let Some(lit) = val else {
+        return false;
+    };
+    if lit.len() < 20
+        || lit.contains(' ')
+        || lit.contains('/')
+        || lit.contains("${")
+        || lit.to_ascii_lowercase().contains("example")
+        || lit.to_ascii_lowercase().contains("placeholder")
+    {
+        return false;
+    }
+    shannon_entropy(lit) >= 4.0
+}
+
+fn shannon_entropy(s: &str) -> f64 {
+    if s.is_empty() {
+        return 0.0;
+    }
+    let mut counts = [0u32; 256];
+    let bytes = s.as_bytes();
+    for &b in bytes {
+        counts[usize::from(b)] += 1;
+    }
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "secret token lengths are small (<1 KiB) so f64 is exact"
+    )]
+    let len = bytes.len() as f64;
+    let mut entropy = 0.0;
+    for &c in &counts {
+        if c > 0 {
+            let p = f64::from(c) / len;
+            entropy -= p * p.log2();
+        }
+    }
+    entropy
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn catches_high_entropy_secret_assignment() {
+        let mut findings = Vec::new();
+        let mut waived = 0;
+        scan_file_content(
+            "src/auth.rs",
+            "const API_KEY: &str = \"x9K2mP7qR4vW8nZ1cB6fH3jL5tY0\";",
+            &mut waived,
+            &mut findings,
+        );
+        assert_eq!(findings.len(), 1);
+        assert!(findings[0].contains("SEC_HIGH_ENTROPY_ASSIGNMENT"));
+    }
 
     #[test]
     fn catches_fake_aws_key_and_respects_waiver() {

@@ -108,7 +108,7 @@ fn e2e_mcp_stdio_lists_all_15_tools() {
     let lines: Vec<&str> = stdout.lines().collect();
     assert_eq!(lines.len(), 2);
     let tools_resp: Value = serde_json::from_str(lines[1]).unwrap();
-    assert_eq!(tools_resp["result"]["tools"].as_array().unwrap().len(), 35);
+    assert_eq!(tools_resp["result"]["tools"].as_array().unwrap().len(), 38);
 }
 
 #[test]
@@ -411,6 +411,29 @@ fn e2e_sec_report_and_hooks_v0_2() {
         .output()
         .unwrap();
     assert_eq!(un.status.code(), Some(0));
+
+    // 4. Architecture graph + complexity + shell completions.
+    let mmd = dir.join("arch.mmd");
+    let graph = Command::new(aa_bin())
+        .args(["arch", "graph", "--out"])
+        .arg(&mmd)
+        .args(["--json", "--cwd"])
+        .arg(&dir)
+        .output()
+        .unwrap();
+    assert_eq!(graph.status.code(), Some(0));
+    assert!(
+        fs::read_to_string(&mmd)
+            .unwrap()
+            .starts_with("flowchart LR")
+    );
+
+    let comp = Command::new(aa_bin())
+        .args(["completions", "bash"])
+        .output()
+        .unwrap();
+    assert!(comp.status.success());
+    assert!(String::from_utf8_lossy(&comp.stdout).contains("_aa()"));
 
     let _ = fs::remove_dir_all(&dir);
 }

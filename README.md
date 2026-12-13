@@ -15,12 +15,12 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.2.0-d9532f" alt="v0.2.0">
+  <img src="https://img.shields.io/badge/version-v0.3.0-d9532f" alt="v0.3.0">
   <img src="https://img.shields.io/badge/pure-Rust-d9532f" alt="Pure Rust">
   <img src="https://img.shields.io/badge/startup-2.4ms-161614" alt="2.4ms startup">
   <img src="https://img.shields.io/badge/porting-23%2B%20languages%20(any→any)-d9532f" alt="23+ languages any-to-any">
   <img src="https://img.shields.io/badge/lang%20harness-12%20languages-d9532f" alt="12-language harness">
-  <img src="https://img.shields.io/badge/MCP%20tools-35%20(stdio%20%2B%20HTTP)-161614" alt="35 MCP tools">
+  <img src="https://img.shields.io/badge/MCP%20tools-38%20(stdio%20%2B%20HTTP)-161614" alt="38 MCP tools">
   <img src="https://img.shields.io/badge/agents-6%20supported-d9532f" alt="6 coding agents">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-161614" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Made%20in-T%C3%BCrkiye%20%F0%9F%87%B9%F0%9F%87%B7-E30A17" alt="Made in Türkiye">
@@ -60,8 +60,9 @@ Previously, preventing these failures meant juggling **10+ separate tools and mu
 | **Playable Browser Games** | `Game-Anything` + `sprite-stacking` | `aa game` (`new`, `serve`, `verify`, `env`) | 5 templates (`simulation`, `puzzle`, `card`, `strategy`, **2.5D `sprite-stack`**), `axum` server, pure-Rust CDP verifier |
 | **Programmatic Videos** | `remotion` + `hyperframes` | `aa video` (`new`, `preview`, `verify`, `render`) | Declarative `composition.json`, deterministic `window.__AA_VIDEO__.seek(frame)` API, `axum` scrubber preview, CDP+ffmpeg render pipeline |
 | **Web Design &amp; A11y** | `astryx` + `hallmark` + `impeccable` + `ui-ux-pro-max` | `aa web` (`new`, `audit`, `tokens`) | Anti-slop UI/UX gate (purple-glow, emoji-icon &amp; cliché copy traps), WCAG 2.2 static a11y + exact relative-luminance contrast (`>= 4.5:1`) |
-| **Security &amp; Supply Chain** | Pure-Rust Sec Engine | `aa sec` (`scan`, `sbom`, `license`) | 14-rule secret &amp; DB credential scanner, **CycloneDX 1.5 JSON SBOM** (`Cargo.lock`, `go.mod`, `package.json`, `requirements.txt`), SPDX license compliance |
-| **Cross-Domain Factory** | Unified Kernel | `aa report`, `aa hooks`, `aa pipeline run`, `aa inspect --diff`, `aa setup`, `aa mcp`, `aa selftest` | Self-contained HTML/MD health dashboard, managed Git hooks, TOML pipelines, SARIF 2.1.0, GitHub Action (`action.yml`), **35-tool** stdio/HTTP MCP server |
+| **Security &amp; Supply Chain** | Pure-Rust Sec Engine | `aa sec` (`scan`, `sbom`, `license`) | 14-rule + **Shannon entropy** secret scanner, **CycloneDX 1.5 JSON SBOM**, SPDX license compliance |
+| **Architecture &amp; Complexity** | Pure-Rust Arch Engine | `aa arch` (`graph`, `complexity`, `boundaries`) | Workspace/import **Mermaid graph + cycle detector**, polyglot LOC/nesting gate, `.aa/arch.toml` layer boundary enforcer |
+| **Cross-Domain Factory** | Unified Kernel | `aa report`, `aa hooks`, `aa completions`, `aa pipeline run`, `aa inspect --diff`, `aa setup`, `aa mcp`, `aa selftest` | Self-contained HTML/MD health dashboard, managed Git hooks, shell completions, SARIF 2.1.0, GitHub Action (`action.yml`), **38-tool** stdio/HTTP MCP server |
 
 ```text
 +-----------------------------------------------------------------------------+
@@ -271,9 +272,10 @@ Measured directly on this repository's `--release` binary (`x86_64` Linux, `rust
 
 ## Command Surface
 
-- **Core**: `aa setup`, `aa doctor`, `aa mcp --transport stdio|http [--port 8765]`, `aa report [--report-format html|md]`, `aa hooks <install|status|uninstall>`, `aa pipeline run <file>`, `aa inspect [<receipt.json> | --diff <base> <head>]`, `aa selftest`
+- **Core**: `aa setup`, `aa doctor`, `aa mcp --transport stdio|http [--port 8765]`, `aa report [--report-format html|md]`, `aa hooks <install|status|uninstall>`, `aa completions <bash|zsh|fish|powershell>`, `aa pipeline run <file>`, `aa inspect [<receipt.json> | --diff <base> <head>]`, `aa selftest`
 - **12-Language Harness (`aa lang`)**: `doctor`, `init`, `new <cli|lib|service|workspace> --lang <...>`, `audit` (0–100 score + waivers), `rules`, `waive`, `fix [--apply]`, `deps`, `clean`, `gate`
 - **Security &amp; Supply Chain (`aa sec`)**: `scan [path]`, `sbom [--out sbom.cdx.json]`, `license [--allow ...]`
+- **Architecture (`aa arch`)**: `graph [--out arch.mmd]`, `complexity [--max-loc 800] [--max-depth 7]`, `boundaries [--config .aa/arch.toml]`
 - **Performance (`aa fast`)**: `scan [--cmd ...]`, `verify --baseline <cmd> --candidate <cmd>`, `plan [--mode auto|native|port]`
 - **Porting (`aa port`)**: `langs`, `init-lang`, `analyze`, `bridge`, `record`, `diff`, `gate`, `bench`, `front-door`, `selftest`
 - **Reverse Engineering (`aa re`)**: `inspect`, `strings`, `asar`, `decompile`, `expose-gate`, `env-build`
@@ -283,7 +285,7 @@ Measured directly on this repository's `--release` binary (`x86_64` Linux, `rust
 
 Every command supports `--json`, `--format human|json|sarif` (SARIF 2.1.0 for GitHub Code Scanning), `--strict`, `--save-receipt`, `--cwd <path>`, and `--timeout <sec>`.
 
-### Unified MCP Server (35 Tools)
+### Unified MCP Server (38 Tools)
 
 Start over stdio (for Claude Code, Codex, Cursor, Gemini CLI) or Streamable HTTP (`/mcp`):
 
@@ -292,7 +294,7 @@ aa mcp --transport stdio
 aa mcp --transport http --port 8765
 ```
 
-Exposed tools: `aa_doctor`, `aa_setup`, `aa_selftest`, `aa_inspect_diff`, `aa_report`, `aa_hooks_status`, `aa_lang_doctor`, `aa_lang_init`, `aa_lang_audit`, `aa_lang_rules`, `aa_lang_waive`, `aa_lang_fix`, `aa_lang_deps`, `aa_lang_clean`, `aa_lang_gate`, `aa_sec_scan`, `aa_sec_sbom`, `aa_sec_license`, `aa_fast_scan`, `aa_fast_verify`, `aa_fast_plan`, `aa_port_langs`, `aa_port_analyze`, `aa_port_bridge`, `aa_port_diff`, `aa_port_gate`, `aa_re_inspect`, `aa_re_strings`, `aa_re_asar`, `aa_re_expose_gate`, `aa_game_verify`, `aa_video_verify`, `aa_web_new`, `aa_web_audit`, `aa_web_tokens`.
+Exposed tools: `aa_doctor`, `aa_setup`, `aa_selftest`, `aa_inspect_diff`, `aa_report`, `aa_hooks_status`, `aa_lang_doctor`, `aa_lang_init`, `aa_lang_audit`, `aa_lang_rules`, `aa_lang_waive`, `aa_lang_fix`, `aa_lang_deps`, `aa_lang_clean`, `aa_lang_gate`, `aa_sec_scan`, `aa_sec_sbom`, `aa_sec_license`, `aa_arch_graph`, `aa_arch_complexity`, `aa_arch_boundaries`, `aa_fast_scan`, `aa_fast_verify`, `aa_fast_plan`, `aa_port_langs`, `aa_port_analyze`, `aa_port_bridge`, `aa_port_diff`, `aa_port_gate`, `aa_re_inspect`, `aa_re_strings`, `aa_re_asar`, `aa_re_expose_gate`, `aa_game_verify`, `aa_video_verify`, `aa_web_new`, `aa_web_audit`, `aa_web_tokens`.
 
 ---
 
@@ -323,16 +325,17 @@ absolutely-anything/
 ├── crates/
 │   ├── aa-core/           # EvidenceReceipt, BLAKE3, SandboxRunner, ProviderRegistry, Git Hooks, Pipeline
 │   ├── aa-lang/           # 12-language ohmyrust-grade harness (Rust, Go, Python, TS, JS, C++, Java, Kotlin, C#, Zig, Ruby, PHP)
-│   ├── aa-sec/            # Pure-Rust secret scanner, CycloneDX 1.5 SBOM generator, SPDX license compliance
+│   ├── aa-sec/            # Pure-Rust secret + Shannon entropy scanner, CycloneDX 1.5 SBOM, SPDX license gate
+│   ├── aa-arch/           # Mermaid dependency graph + cycle detector, polyglot complexity gate, layer boundaries
 │   ├── aa-fast/           # fast-anything engine: loop hotspot scanner, interleaved A/B verify, native-vs-port planner
 │   ├── aa-port/           # 23+ language registry, any-to-any bridge, diff/fuzz gate, Axum proxy
 │   ├── aa-re/             # goblin ELF/PE/Mach-O, ASAR + oxc IPC, strings, decompile, expose-gate, HAR mock
 │   ├── aa-game/           # 5 game templates (incl. 2.5D sprite-stack), Axum serve, Rust CDP, AgentEnv
 │   ├── aa-video/          # Programmatic video studio (composition.json, __AA_VIDEO__, preview, CDP+ffmpeg render)
 │   ├── aa-web/            # Anti-slop UI/UX gate, WCAG 2.2 luminance contrast (hex + rgb), bespoke templates
-│   ├── aa-mcp/            # Native JSON-RPC 2.0 MCP server (35 tools, stdio + Streamable HTTP)
+│   ├── aa-mcp/            # Native JSON-RPC 2.0 MCP server (38 tools, stdio + Streamable HTTP)
 │   ├── aa-setup/          # 6-agent config detector, backup, MCP registration & 10 embedded skills
-│   └── aa-cli/            # `aa` binary, HTML/MD health report, SARIF 2.1.0, 22-check selftest & E2E tests
+│   └── aa-cli/            # `aa` binary, HTML/MD health report, completions, SARIF 2.1.0, 24-check selftest & E2E tests
 └── skills/                # Embedded agent skill markdowns (SKILL.md + 9 domain guides)
 ```
 

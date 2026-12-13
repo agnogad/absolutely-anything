@@ -35,6 +35,19 @@ pub fn run_report(
         sub_receipts.push(aa_sec::scan::run_scan(cwd, Strictness::Normal));
         sub_receipts.push(aa_sec::license::run_license(cwd, None, Strictness::Normal));
     }
+    #[cfg(feature = "arch")]
+    {
+        sub_receipts.push(aa_arch::complexity::run_complexity(
+            cwd,
+            aa_arch::complexity::ComplexityThresholds::default(),
+            Strictness::Normal,
+        ));
+        sub_receipts.push(aa_arch::boundaries::run_boundaries(
+            cwd,
+            None,
+            Strictness::Normal,
+        ));
+    }
     #[cfg(feature = "web")]
     {
         if has_web_files(cwd) {
@@ -320,7 +333,7 @@ fn render_html(
     <h2 style="margin-top:0;font-size:1.1rem">Findings</h2>
     {findings_html}
   </section>
-  <footer>Generated locally by <code>aa report</code> (v0.2.0) — zero telemetry, deterministic EvidenceReceipt.</footer>
+  <footer>Generated locally by <code>aa report</code> (v0.3.0) — zero telemetry, deterministic EvidenceReceipt.</footer>
 </div>
 </body>
 </html>

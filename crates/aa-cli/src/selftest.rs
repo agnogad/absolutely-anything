@@ -411,6 +411,51 @@ pub fn run_selftest(strictness: Strictness) -> EvidenceReceipt {
         }
     }
 
+    // 9. `aa arch`: Fault-injected layer boundary violation + complexity ceiling caught.
+    #[cfg(feature = "arch")]
+    {
+        let arch_dir = base.join("arch_fixture");
+        let arch_setup = fs::create_dir_all(arch_dir.join("crates/aa-core/src"))
+            .and_then(|()| {
+                fs::write(
+                    arch_dir.join("crates/aa-core/src/bad.rs"),
+                    "use aa_cli::boom;\n",
+                )
+            })
+            .and_then(|()| {
+                fs::write(
+                    arch_dir.join("deep.rs"),
+                    "fn d() { { { { { { { { { { { x(); } } } } } } } } } } }\n",
+                )
+            });
+        if arch_setup.is_ok() {
+            let b_res = aa_arch::boundaries::run_boundaries(&arch_dir, None, Strictness::Normal);
+            if b_res.exit_code == 1 {
+                checks.push(CheckResult::pass("selftest_arch_boundary_caught"));
+            } else {
+                checks.push(CheckResult::fail(
+                    "selftest_arch_boundary_caught",
+                    format!("expected exit_code 1, got {}", b_res.exit_code),
+                    Vec::new(),
+                ));
+            }
+            let c_res = aa_arch::complexity::run_complexity(
+                &arch_dir,
+                aa_arch::complexity::ComplexityThresholds::default(),
+                Strictness::Normal,
+            );
+            if c_res.exit_code == 1 {
+                checks.push(CheckResult::pass("selftest_arch_complexity_caught"));
+            } else {
+                checks.push(CheckResult::fail(
+                    "selftest_arch_complexity_caught",
+                    format!("expected exit_code 1, got {}", c_res.exit_code),
+                    Vec::new(),
+                ));
+            }
+        }
+    }
+
     if let Err(err) = fs::remove_dir_all(&base) {
         checks.push(CheckResult::degraded(
             "cleanup_scratch",

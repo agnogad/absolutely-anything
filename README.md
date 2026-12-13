@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-v0.3.0-d9532f" alt="v0.3.0">
+  <img src="https://img.shields.io/badge/version-v0.4.0-d9532f" alt="v0.4.0">
   <img src="https://img.shields.io/badge/pure-Rust-d9532f" alt="Pure Rust">
   <img src="https://img.shields.io/badge/startup-2.4ms-161614" alt="2.4ms startup">
   <img src="https://img.shields.io/badge/porting-23%2B%20languages%20(any→any)-d9532f" alt="23+ languages any-to-any">

@@ -179,7 +179,10 @@ fn main() -> ProcessExitCode {
                     let target_lang = resolved_lang.unwrap_or(aa_lang::Lang::Rust);
                     aa_lang::init::run_new(&cwd, kind.into(), &name, target_lang)
                 }
-                LangCmd::Audit => aa_lang::audit::run_audit(&cwd, resolved_lang, strictness),
+                LangCmd::Audit { path } => {
+                    let target = path.as_deref().unwrap_or(cwd.as_path());
+                    aa_lang::audit::run_audit(target, resolved_lang, strictness)
+                }
                 LangCmd::Rules => aa_lang::fix::run_list_rules(resolved_lang),
                 LangCmd::Fix { apply } => {
                     let mode = if apply {

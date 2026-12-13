@@ -2,6 +2,14 @@
 
 All notable changes to `absolutely-anything` (`aa`) are documented here.
 
+## [0.4.0] - 2026-12-13
+
+### Improved (Directly from Go→Rust Head-to-Head Benchmark Findings)
+- **Type- & Unicode-Aware Perturbation Engine (`aa-port`)**: `generate_perturbations` now injects signed integer boundaries (`0`, `-1`, `1`, `i64::MAX`, `i64::MIN`, `100_000`), Unicode case-expansion traps (`"straße"`, `"İSTANBUL"`, `"   "`), empty objects `{}`, and unknown extra keys (`"__aa_unknown_field": null`) to catch subtle cross-language divergences automatically.
+- **Batched Microsecond Benchmark (`aa port bench`)**: Streams `25×` batched JSONL calls into a single long-lived process per iteration (`invoke_unit_batch_stdio`), measuring true **`source_us_per_call`**, **`target_us_per_call`**, and **`speedup`** ratio without process-spawn noise, and explicitly warns in `limitations[]` when a port is slower than the original.
+- **Smart `aa port bridge` & Resilient Rust Scaffold**: Auto-detects `source_cmd` (`go run ./cmd/<unit>`, `go run main.go`, `python3 main.py`, `node index.js`) instead of defaulting to `cat`; scaffolded Rust `src/main.rs` emits `{"error": ...}` on invalid JSON rather than aborting with `exit(1)`.
+- **CLI Ergonomics (`aa lang audit [PATH]`)**: Accepts an optional positional target path alongside `--cwd`.
+
 ## [0.3.0] - 2026-12-13
 
 ### Added

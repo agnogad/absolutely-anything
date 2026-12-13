@@ -168,7 +168,10 @@ pub enum LangCmd {
         kind: CliProjectKind,
         name: String,
     },
-    Audit,
+    Audit {
+        /// Optional target directory (defaults to `--cwd` or current directory).
+        path: Option<PathBuf>,
+    },
     /// List all static audit rules across 12 supported languages.
     Rules,
     /// Run safe auto-formatters/auto-fixes (dry-run by default; pass --apply to execute).

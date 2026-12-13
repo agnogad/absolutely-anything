@@ -7,7 +7,7 @@ use aa_core::{CheckResult, EvidenceItem, EvidenceReceipt, Strictness, TargetInfo
 use serde_json::Value;
 
 use crate::diff::{deep_diff_json, generate_perturbations, lock_known_diffs, parse_known_diffs};
-use crate::harness::invoke_unit_stdio;
+use crate::harness::{invoke_unit_batch_stdio, invoke_unit_stdio};
 pub use crate::selftest::run_port_selftest;
 use crate::{RecordedCase, load_manifest, save_manifest, unit_dir};
 
@@ -626,38 +626,65 @@ pub fn run_bench(cwd: &Path, unit: &str, iters: usize, timeout_secs: u64) -> Evi
     };
 
     let timeout = Duration::from_secs(timeout_secs);
-    let sample = &cases[0].input;
     let runs = iters.max(1);
+    let batch_mult = 25_usize;
+    let mut batch = Vec::with_capacity(cases.len() * batch_mult);
+    for _ in 0..batch_mult {
+        for c in &cases {
+            batch.push(c.input.clone());
+        }
+    }
+    let calls_per_run = u128::try_from(batch.len()).unwrap_or(1);
 
-    let mut orig_total = 0_u64;
-    let mut port_total = 0_u64;
+    let mut orig_total_us = 0_u128;
+    let mut port_total_us = 0_u128;
+    let mut completed_runs = 0_u128;
 
     for _ in 0..runs {
-        if let Ok(inv) = invoke_unit_stdio(
-            &manifest.source_cmd,
-            cwd,
-            sample,
-            manifest.pin_clock.as_deref(),
-            timeout,
+        if let (Ok((_, o_us)), Ok((_, p_us))) = (
+            invoke_unit_batch_stdio(
+                &manifest.source_cmd,
+                cwd,
+                &batch,
+                manifest.pin_clock.as_deref(),
+                timeout,
+            ),
+            invoke_unit_batch_stdio(
+                &manifest.target_cmd,
+                cwd,
+                &batch,
+                manifest.pin_clock.as_deref(),
+                timeout,
+            ),
         ) {
-            orig_total = orig_total.saturating_add(inv.duration_ms);
-        }
-        if let Ok(inv) = invoke_unit_stdio(
-            &manifest.target_cmd,
-            cwd,
-            sample,
-            manifest.pin_clock.as_deref(),
-            timeout,
-        ) {
-            port_total = port_total.saturating_add(inv.duration_ms);
+            orig_total_us = orig_total_us.saturating_add(o_us);
+            port_total_us = port_total_us.saturating_add(p_us);
+            completed_runs += 1;
         }
     }
 
-    let runs_u64 = u64::try_from(runs).unwrap_or(1);
+    let denom = completed_runs.max(1).saturating_mul(calls_per_run);
+    let source_us_per_call = orig_total_us / denom;
+    let target_us_per_call = port_total_us / denom;
+    #[expect(
+        clippy::cast_precision_loss,
+        reason = "benchmark microsecond totals are small enough for f64 ratio display"
+    )]
+    let speedup = if port_total_us > 0 {
+        (orig_total_us as f64) / (port_total_us as f64)
+    } else {
+        1.0
+    };
+
+    let mut limitations = Vec::new();
+    if speedup < 1.0 {
+        limitations.push(format!(
+            "Target port is slower ({speedup:.2}x) than source under stdio batching — do not ship purely for speed without in-process FFI."
+        ));
+    }
+
     let summary = format!(
-        "iters={runs}, source_avg_ms={}, target_avg_ms={}",
-        orig_total / runs_u64,
-        port_total / runs_u64
+        "iters={runs}, batch_calls={calls_per_run}, source_us_per_call={source_us_per_call}, target_us_per_call={target_us_per_call}, speedup={speedup:.2}x"
     );
 
     EvidenceReceipt::finalize(
@@ -675,7 +702,7 @@ pub fn run_bench(cwd: &Path, unit: &str, iters: usize, timeout_secs: u64) -> Evi
             blake3: None,
             summary: Some(summary),
         }],
-        Vec::new(),
+        limitations,
         Strictness::Normal,
     )
 }

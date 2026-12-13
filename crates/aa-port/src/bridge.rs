@@ -113,7 +113,7 @@ fn build_scaffold_plan(unit: &str, lang_dir: &Path, target_lang: &str) -> Scaffo
                 ),
                 (
                     "src/main.rs".to_owned(),
-                    "use std::io::{self, BufRead, Write};\n\nfn process(input: &serde_json::Value) -> serde_json::Value {\n    input.clone()\n}\n\nfn main() {\n    let stdin = io::stdin();\n    let mut stdout = io::stdout().lock();\n    for line in stdin.lock().lines().map_while(Result::ok) {\n        let trimmed = line.trim();\n        if trimmed.is_empty() { continue; }\n        let Ok(val) = serde_json::from_str::<serde_json::Value>(trimmed) else { std::process::exit(1); };\n        if writeln!(stdout, \"{}\", process(&val)).is_err() { std::process::exit(1); }\n    }\n}\n".to_owned(),
+                    "use std::io::{self, BufRead, Write};\n\nfn process(input: &serde_json::Value) -> serde_json::Value {\n    input.clone()\n}\n\nfn main() {\n    let stdin = io::stdin();\n    let mut stdout = io::stdout().lock();\n    for line in stdin.lock().lines().map_while(Result::ok) {\n        let trimmed = line.trim();\n        if trimmed.is_empty() { continue; }\n        let out = match serde_json::from_str::<serde_json::Value>(trimmed) {\n            Ok(val) => process(&val),\n            Err(err) => serde_json::json!({\"error\": err.to_string()}),\n        };\n        if writeln!(stdout, \"{out}\").is_err() { break; }\n    }\n}\n".to_owned(),
                 ),
             ],
             default_cmd: format!("cargo run --quiet --manifest-path {dir_str}/Cargo.toml"),
@@ -351,11 +351,15 @@ pub fn run_bridge(
         .or_else(|| custom_plugin.map(|p| p.run_cmd))
         .unwrap_or(plan.default_cmd);
 
+    let detected_source_cmd = source_cmd.map(str::to_owned).unwrap_or_else(|| {
+        infer_default_source_cmd(cwd, normalized_from.as_deref().unwrap_or(""), unit)
+    });
+
     let manifest = PortManifest {
         unit: unit.to_owned(),
         source_lang: normalized_from,
         target_lang: normalized_to.clone(),
-        source_cmd: source_cmd.unwrap_or("cat").to_owned(),
+        source_cmd: detected_source_cmd,
         target_cmd,
         pin_clock: None,
         known_diffs_blake3: known_diffs_hash,
@@ -397,4 +401,31 @@ pub fn run_bridge(
         Vec::new(),
         Strictness::Normal,
     )
+}
+
+fn infer_default_source_cmd(cwd: &Path, source_lang: &str, unit: &str) -> String {
+    match source_lang {
+        "go" => {
+            let unit_cmd = cwd.join("cmd").join(unit).join("main.go");
+            if unit_cmd.is_file() {
+                return format!("go run ./cmd/{unit}");
+            }
+            if cwd.join("main.go").is_file() {
+                return "go run main.go".to_owned();
+            }
+        }
+        "python" => {
+            if cwd.join(format!("{unit}.py")).is_file() {
+                return format!("python3 {unit}.py");
+            }
+            if cwd.join("main.py").is_file() {
+                return "python3 main.py".to_owned();
+            }
+        }
+        "javascript" | "typescript" if cwd.join("index.js").is_file() => {
+            return "node index.js".to_owned();
+        }
+        _ => {}
+    }
+    "cat".to_owned()
 }

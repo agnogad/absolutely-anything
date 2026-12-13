@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "aa-arch"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aa-core",
  "serde",
@@ -13,7 +13,7 @@ dependencies = [
 
 [[package]]
 name = "aa-cli"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aa-arch",
  "aa-core",
@@ -35,7 +35,7 @@ dependencies = [
 
 [[package]]
 name = "aa-core"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "blake3",
  "serde",
@@ -46,7 +46,7 @@ dependencies = [
 
 [[package]]
 name = "aa-fast"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aa-core",
  "aa-lang",
@@ -56,7 +56,7 @@ dependencies = [
 
 [[package]]
 name = "aa-game"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aa-core",
  "axum",
@@ -70,7 +70,7 @@ dependencies = [
 
 [[package]]
 name = "aa-lang"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aa-core",
  "serde",
@@ -80,7 +80,7 @@ dependencies = [
 
 [[package]]
 name = "aa-mcp"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aa-core",
  "axum",
@@ -91,7 +91,7 @@ dependencies = [
 
 [[package]]
 name = "aa-port"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aa-core",
  "aa-lang",
@@ -108,7 +108,7 @@ dependencies = [
 
 [[package]]
 name = "aa-re"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aa-core",
  "axum",
@@ -124,7 +124,7 @@ dependencies = [
 
 [[package]]
 name = "aa-sec"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aa-core",
  "serde",
@@ -134,7 +134,7 @@ dependencies = [
 
 [[package]]
 name = "aa-setup"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aa-core",
  "serde",
@@ -143,7 +143,7 @@ dependencies = [
 
 [[package]]
 name = "aa-video"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aa-core",
  "aa-game",
@@ -158,7 +158,7 @@ dependencies = [
 
 [[package]]
 name = "aa-web"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "aa-core",
  "serde",

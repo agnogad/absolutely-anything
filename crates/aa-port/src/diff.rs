@@ -89,42 +89,54 @@ fn mutate_value(val: &Value, step: usize) -> Value {
     match val {
         Value::Number(n) => {
             if let Some(i) = n.as_i64() {
-                let delta = match step % 6 {
+                let delta = match step % 9 {
                     0 => 0,
                     1 => -1,
                     2 => 1,
-                    3 => i.saturating_sub(1),
-                    4 => i.saturating_add(1),
-                    _ => i.saturating_neg(),
+                    3 => i64::MAX,
+                    4 => i64::MIN,
+                    5 => i.saturating_sub(1),
+                    6 => i.saturating_add(1),
+                    7 => i.saturating_neg(),
+                    _ => 100_000,
                 };
                 Value::Number(Number::from(delta))
             } else {
                 val.clone()
             }
         }
-        Value::String(s) => match step % 5 {
+        Value::String(s) => match step % 8 {
             0 => Value::String(String::new()),
-            1 => Value::String(format!("prefix_{s}")),
-            2 => Value::String(format!(" {s} ")),
-            3 => Value::String(s.to_uppercase()),
+            1 => Value::String("straße".to_owned()),
+            2 => Value::String("   ".to_owned()),
+            3 => Value::String(format!("prefix_{s}")),
+            4 => Value::String(format!(" {s} ")),
+            5 => Value::String(s.to_uppercase()),
+            6 => Value::String("İSTANBUL".to_owned()),
             _ => Value::String(format!("{s}_suffix")),
         },
         Value::Bool(b) => Value::Bool(!b),
         Value::Array(arr) => {
-            if step.is_multiple_of(3) {
+            if step.is_multiple_of(4) {
                 Value::Array(Vec::new())
             } else {
                 Value::Array(arr.iter().map(|v| mutate_value(v, step + 1)).collect())
             }
         }
         Value::Object(map) => {
+            if step % 11 == 10 {
+                return Value::Object(Map::new());
+            }
             let mut next = Map::new();
             for (idx, (k, v)) in map.iter().enumerate() {
                 if (step + idx).is_multiple_of(2) {
-                    next.insert(k.clone(), mutate_value(v, step + idx));
+                    next.insert(k.clone(), mutate_value(v, (step + idx) / 2));
                 } else {
                     next.insert(k.clone(), v.clone());
                 }
+            }
+            if step % 7 == 6 {
+                next.insert("__aa_unknown_field".to_owned(), Value::Null);
             }
             Value::Object(next)
         }
@@ -153,12 +165,9 @@ mod tests {
     #[test]
     fn perturbations_generate_boundary_cases() {
         let seeds = vec![json!({"text": "vip", "n": 10})];
-        let mutated = generate_perturbations(&seeds, 8);
-        assert_eq!(mutated.len(), 8);
-        assert!(
-            mutated
-                .iter()
-                .any(|v| v["text"] == "prefix_vip" || v["n"] == 9)
-        );
+        let mutated = generate_perturbations(&seeds, 16);
+        assert_eq!(mutated.len(), 16);
+        assert!(mutated.iter().any(|v| v["text"] == "straße"));
+        assert!(mutated.iter().any(|v| v["n"] == i64::MAX));
     }
 }
